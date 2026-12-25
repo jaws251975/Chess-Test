@@ -244,15 +244,10 @@ h1 { font-size: 32px; margin-bottom: 8px; }
 .piece {
   display: inline-block;
 }
-
-.piece.white,
-.piece.black {
-  font-size: 1em;
+.piece.pawn {
+  font-size: .78em;
 }
 
-.piece:has(+ .pawn) {
-  font-size: .8em;
-}
 
 .square:disabled { cursor: default; opacity: 1; }
 
@@ -651,7 +646,9 @@ function render() {
 
       if (piece) {
         const span = document.createElement('span');
-        span.className = 'piece ' + (piece.color==='w'?'white':'black');
+       span.className = 'piece ' +
+  (piece.color==='w'?'white':'black') +
+  (piece.type==='p'?' pawn':'');
         span.textContent = getPieceSymbol(piece);
         button.appendChild(span);
       }
