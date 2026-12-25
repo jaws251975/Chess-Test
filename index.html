@@ -241,6 +241,18 @@ h1 { font-size: 32px; margin-bottom: 8px; }
   color: #17202d;
   text-shadow: 0 1px 1px #fff;
 }
+.piece {
+  display: inline-block;
+}
+
+.piece.white,
+.piece.black {
+  font-size: 1em;
+}
+
+.piece:has(+ .pawn) {
+  font-size: .8em;
+}
 
 .square:disabled { cursor: default; opacity: 1; }
 
@@ -531,20 +543,21 @@ function updateStats() {
   `).join('');
 }
 
+
 function buildLevels() {
   document.getElementById('levels').innerHTML = levels.map((name,i) => `
     <div class="card">
       <h3>${name}</h3>
       <div class="number">${data.progress[i]} / 300</div>
-      <p>${i===0 ? 'Start your chess journey.' : 'Complete the previous level to unlock this one.'}</p>
-      <div class="progress"><div style="width:${data.progress[i]/3}%"></div></div>
-      <button onclick="openPuzzleLevel(${i})"
-        ${i>0 && data.progress[i-1]<300 ? 'disabled' : ''}>
-        ${i===0 || data.progress[i-1]===300 ? 'Enter level' : 'Locked'}
-      </button>
+      <p>Choose this difficulty whenever you want.</p>
+      <div class="progress">
+        <div style="width:${Math.min(100,data.progress[i]/3)}%"></div>
+      </div>
+      <button onclick="openPuzzleLevel(${i})">Enter level</button>
     </div>
   `).join('');
 }
+
 
 function openPuzzleLevel(level) {
   alert('Level selected: ' + levels[level] +
