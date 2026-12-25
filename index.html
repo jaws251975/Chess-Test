@@ -1,1600 +1,184 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b2d">
 <title>Chess Academy</title>
-
 <script type="module">
 import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
 window.Chess = Chess;
 window.dispatchEvent(new Event("chess-ready"));
 </script>
-
 <style>
-:root {
-  --bg: #0b1424;
-  --panel: #14233a;
-  --panel2: #1b304d;
-  --blue: #315f96;
-  --blue2: #467db8;
-  --white: #f4f7fc;
-  --muted: #a5b5cb;
-  --border: #2b405d;
-  --light: #e8edf5;
-  --dark: #66809e;
-}
-
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--white);
-  font-family: Arial, sans-serif;
-}
-
-button {
-  cursor: pointer;
-  border: none;
-  border-radius: 9px;
-  padding: 11px 16px;
-  font-weight: bold;
-  background: var(--blue);
-  color: white;
-  transition: .15s;
-}
-
-button:hover { background: var(--blue2); }
-button:disabled { opacity: .4; cursor: not-allowed; }
-
-header {
-  height: 65px;
-  padding: 0 5%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #101d31;
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  z-index: 5;
-}
-
-.logo {
-  font-size: 21px;
-  font-weight: bold;
-  letter-spacing: -.5px;
-}
-
-.logo span { color: #7eb5ef; }
-
-nav {
-  display: flex;
-  gap: 8px;
-}
-
-nav button {
-  background: transparent;
-  color: var(--muted);
-  padding: 10px;
-}
-
-nav button.active, nav button:hover {
-  background: var(--panel2);
-  color: white;
-}
-
-main {
-  max-width: 1100px;
-  padding: 30px 20px;
-  margin: auto;
-}
-
-.page { display: none; }
-.page.active { display: block; }
-
-h1 { font-size: 32px; margin-bottom: 8px; }
-.subtitle { color: var(--muted); margin-top: 0; }
-
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 20px;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 15px;
-  margin-top: 22px;
-}
-
-.card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  padding: 20px;
-  transition: .15s;
-}
-
-.card:hover {
-  border-color: #639bd4;
-  transform: translateY(-2px);
-}
-
-.card h3 { margin-top: 0; }
-.card p { color: var(--muted); font-size: 13px; }
-
-.card .number {
-  color: #8fc1f1;
-  font-size: 25px;
-  font-weight: bold;
-}
-
-.progress {
-  background: #263c59;
-  height: 7px;
-  border-radius: 10px;
-  overflow: hidden;
-  margin: 15px 0;
-}
-
-.progress div {
-  height: 100%;
-  background: #75ace5;
-  width: 0%;
-}
-
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.stat {
-  background: var(--panel2);
-  padding: 15px;
-  border-radius: 10px;
-}
-
-.stat strong {
-  display: block;
-  font-size: 25px;
-}
-
-.stat small { color: var(--muted); }
-
-.bot-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(240px, .8fr);
-  gap: 20px;
-  align-items: start;
-}
-
-.board-wrap {
-  width: 100%;
-  max-width: 600px;
-  margin: auto;
-}
-
-.board {
-  width: 100%;
-  aspect-ratio: 1;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  border: 5px solid #243c5a;
-  border-radius: 5px;
-  overflow: hidden;
-}
-
-.square {
-  aspect-ratio: 1;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border-radius: 0;
-  color: inherit;
-  font-size: clamp(24px, 6.5vw, 60px);
-  line-height: 1;
-  user-select: none;
-}
-
-.square.light { background: var(--light); }
-.square.dark { background: var(--dark); }
-
-.square.selected {
-  background: #d9c45b;
-}
-
-.square.target::after {
-  content: "";
-  position: absolute;
-  width: 24%;
-  height: 24%;
-  border-radius: 50%;
-  background: #183d2b;
-  opacity: .65;
-}
-
-.square.target.occupied::after {
-  width: 85%;
-  height: 85%;
-  background: transparent;
-  border: 5px solid #183d2b;
-}
-
-.piece.white {
-  color: #fff;
-  text-shadow:
-    -1px -1px 1px #17263b,
-    1px 1px 2px #17263b,
-    0 0 2px #17263b;
-}
-
-.piece.black {
-  color: #17202d;
-  text-shadow: 0 1px 1px #fff;
-}
-.piece {
-  display: inline-block;
-}
-.piece.pawn {
-  font-size: .78em;
-}
-
-
-.square:disabled { cursor: default; opacity: 1; }
-
-.board-controls {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-  flex-wrap: wrap;
-}
-
-.board-controls button { flex: 1; }
-
-.game-info { margin-bottom: 12px; }
-
-.game-info strong { font-size: 18px; }
-
-.moves {
-  background: #0e1a2c;
-  border-radius: 9px;
-  padding: 12px;
-  max-height: 190px;
-  overflow-y: auto;
-  font-family: monospace;
-  line-height: 1.9;
-  color: #d4e2f3;
-}
-
-.coach {
-  border-left: 3px solid #75ace5;
-  padding: 12px;
-  background: #1b304d;
-  border-radius: 0 9px 9px 0;
-  line-height: 1.5;
-  font-size: 14px;
-  color: #d5e4f5;
-}
-
-select {
-  padding: 11px;
-  border-radius: 8px;
-  background: var(--panel2);
-  color: white;
-  border: 1px solid var(--border);
-}
-
-/* High-contrast chess pieces */
-.piece {
-  display: inline-block;
-  font-family: "DejaVu Sans", "Segoe UI Symbol", serif;
-  font-weight: 900;
-  line-height: 1;
-  transform: scale(1.08);
-}
-
-.piece.white {
-  color: #ffffff;
-  -webkit-text-stroke: 1.4px #17202d;
-  text-shadow:
-    1px 2px 2px #17202d,
-    -1px -1px 1px #17202d,
-    0 0 3px #17202d;
-}
-
-.piece.black {
-  color: #202a39;
-  -webkit-text-stroke: 1.3px #f4f7fc;
-  text-shadow:
-    1px 1px 2px #f4f7fc,
-    -1px -1px 1px #f4f7fc;
-}
-
-.piece.pawn {
-  font-size: .78em;
-}
-
-/* Chess.com-inspired puzzle board */
-#puzzleBoard {
-  border: 4px solid #34445c;
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-#puzzleBoard .square.light {
-  background: #eeeed2;
-}
-
-#puzzleBoard .square.dark {
-  background: #779556;
-}
-
-#puzzleBoard .square.selected {
-  background: #f6f669;
-}
-
-#puzzleBoard .square.target::after {
-  background: #263d24;
-}
-
-#puzzleBoard .square.target.occupied::after {
-  border-color: #263d24;
-}
-
-.puzzle-screen {
-  padding: 16px;
-  margin-top: 20px;
-}
-
-.puzzle-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
-
-.puzzle-top h2 {
-  margin: 0 0 5px;
-}
-
-.puzzle-top p {
-  color: var(--muted);
-  margin: 0;
-}
-
-.puzzle-rating {
-  background: #263d5d;
-  color: #a8d0fa;
-  padding: 9px 13px;
-  border-radius: 8px;
-  font-weight: bold;
-}
-
-.coach-message {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 20px 0;
-}
-
-.coach-avatar {
-  width: 58px;
-  height: 58px;
-  min-width: 58px;
-  display: grid;
-  place-items: center;
-  background: #203a5b;
-  border-radius: 50%;
-  font-size: 35px;
-}
-
-.coach-bubble {
-  flex: 1;
-  background: #f5f6f8;
-  color: #202a39;
-  border-radius: 14px;
-  padding: 14px 17px;
-  position: relative;
-}
-
-.coach-bubble p {
-  margin: 6px 0 0;
-  line-height: 1.45;
-}
-
-.puzzle-board-area {
-  width: 100%;
-  max-width: 600px;
-  margin: 0 auto;
-}
-
-.puzzle-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 18px;
-  flex-wrap: wrap;
-}
-
-.puzzle-actions button {
-  flex: 1;
-  min-width: 90px;
-}
-
-@media(max-width: 500px) {
-  .puzzle-screen {
-    padding: 10px;
-  }
-
-  .coach-avatar {
-    width: 45px;
-    height: 45px;
-    min-width: 45px;
-    font-size: 28px;
-  }
-
-  .coach-bubble {
-    padding: 11px;
-  }
-
-  .puzzle-actions button {
-    padding: 10px 7px;
-    font-size: 12px;
-  }
-}
-
-
-label { color: var(--muted); font-size: 13px; }
-
-#status {
-  color: #91c4f3;
-  font-weight: bold;
-  margin: 10px 0;
-}
-
-.hidden { display: none !important; }
-
-@media(max-width: 700px) {
-  header { padding: 0 12px; }
-  .logo { font-size: 17px; }
-  nav { gap: 0; }
-  nav button { font-size: 11px; padding: 9px 6px; }
-  main { padding: 22px 12px; }
-  .bot-layout { grid-template-columns: 1fr; }
-  .board-wrap { max-width: 100%; }
-  .stat-grid { grid-template-columns: repeat(3,1fr); }
-  h1 { font-size: 27px; }
-}
+:root{--bg:#0b1424;--panel:#14233a;--panel2:#1b304d;--line:#2b405d;--blue:#3976b8;--blue2:#5796d7;--white:#f4f7fc;--muted:#a5b5cb;--boardlight:#eeeed2;--boarddark:#779556}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,sans-serif}button,select{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:11px 15px;background:var(--blue);color:white;font-weight:700}button:hover{background:var(--blue2)}button:disabled{opacity:.45;cursor:not-allowed}
+header{position:sticky;top:0;z-index:5;background:#101d31;border-bottom:1px solid var(--line);padding:0 max(14px,calc((100% - 1100px)/2));min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}.logo{font-weight:800;font-size:20px;white-space:nowrap}.logo span{color:#8fc1f1}nav{display:flex;gap:4px}nav button{background:transparent;color:var(--muted);padding:10px}nav button.active{background:var(--panel2);color:white}
+main{max-width:1100px;margin:auto;padding:28px 18px 60px}.page{display:none}.page.active{display:block}h1{font-size:clamp(26px,5vw,34px);margin:0 0 8px}h2,h3{margin-top:0}.subtitle{color:var(--muted);margin:0 0 20px;line-height:1.5}.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:20px 0}.card{transition:.15s}.card:hover{border-color:#639bd4;transform:translateY(-2px)}.card p{color:var(--muted);font-size:14px;line-height:1.45}.number{font-size:24px;font-weight:800;color:#9bcafa}.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:var(--panel2);padding:14px;border-radius:10px}.stat strong{display:block;font-size:25px}.stat small{color:var(--muted)}.progress{height:7px;background:#263c59;border-radius:10px;overflow:hidden;margin:12px 0}.progress div{height:100%;background:#75ace5}
+.bot-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(230px,.8fr);gap:18px;align-items:start}.board-wrap{width:100%;max-width:600px;margin:auto}.board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border:5px solid #243c5a;border-radius:4px;overflow:hidden}.square{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;padding:0;border-radius:0;aspect-ratio:1;line-height:1;user-select:none}.square.light{background:var(--boardlight)}.square.dark{background:var(--boarddark)}.square.selected{background:#f6f669!important}.square.target:after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#263d24;opacity:.62}.square.target.occupied:after{width:84%;height:84%;background:transparent;border:5px solid #263d24}.piece-image{width:90%;height:90%;object-fit:contain;pointer-events:none;user-select:none;filter:drop-shadow(0 1px 1px #26313c)}.piece-fallback{font-family:"DejaVu Sans","Segoe UI Symbol",serif;font-size:clamp(27px,6.6vw,58px);line-height:1}.piece-fallback.white{color:#fff;-webkit-text-stroke:1.3px #17202d;text-shadow:1px 2px 2px #17202d}.piece-fallback.black{color:#202a39;-webkit-text-stroke:1px #f4f7fc;text-shadow:1px 1px 2px #f4f7fc}.board-controls,.puzzle-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.board-controls button,.puzzle-actions button{flex:1;min-width:90px}.game-info{margin-bottom:12px}.status{color:#9bcafa;font-weight:700;margin:8px 0}.moves{background:#0e1a2c;border-radius:9px;padding:12px;max-height:200px;overflow:auto;font-family:monospace;line-height:1.8;color:#d4e2f3}.coach{border-left:3px solid #75ace5;padding:13px;background:#1b304d;border-radius:0 9px 9px 0;line-height:1.5;font-size:14px;color:#d5e4f5}.hidden{display:none!important}select{padding:10px;border-radius:8px;background:var(--panel2);color:white;border:1px solid var(--line)}
+.puzzle-screen{margin-top:20px;padding:16px}.puzzle-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}.puzzle-top h2{margin:0 0 5px}.puzzle-top p{color:var(--muted);margin:0}.rating{background:#263d5d;color:#a8d0fa;padding:9px 13px;border-radius:8px;font-weight:700}.coach-message{display:flex;align-items:center;gap:12px;margin:16px 0}.coach-avatar{width:48px;height:48px;min-width:48px;display:grid;place-items:center;background:#203a5b;border-radius:50%;font-size:29px}.coach-bubble{flex:1;background:#f5f6f8;color:#202a39;border-radius:13px;padding:12px 15px;line-height:1.4}.coach-bubble p{margin:4px 0 0}.puzzle-board-area{max-width:600px;margin:auto}.puzzle-board{border:4px solid #34445c}.library-note{color:var(--muted);font-size:13px;line-height:1.5}
+@media(max-width:700px){header{padding:0 10px;gap:4px}.logo{font-size:16px}nav{gap:0}nav button{font-size:11px;padding:9px 6px}main{padding:22px 12px 45px}.bot-layout{grid-template-columns:1fr}.stat-grid{gap:7px}.stat{padding:10px}.stat strong{font-size:21px}.panel{padding:14px}.puzzle-screen{padding:10px}.coach-avatar{width:40px;height:40px;min-width:40px;font-size:24px}.coach-bubble{padding:10px}.puzzle-actions button{font-size:12px;padding:10px 7px}}
 </style>
 </head>
-
 <body>
-
-<header>
-  <div class="logo">♞ Chess <span>Academy</span></div>
-  <nav>
-    <button class="active" data-page="home">Home</button>
-    <button data-page="puzzles">Puzzles</button>
-    <button data-page="bots">Play Bots</button>
-    <button data-page="stats">Stats</button>
-  </nav>
-</header>
-
+<header><div class="logo">♞ Chess <span>Academy</span></div><nav>
+<button class="active" data-page="home">Home</button><button data-page="puzzles">Puzzles</button><button data-page="bots">Play Bots</button><button data-page="stats">Stats</button>
+</nav></header>
 <main>
-
-<!-- HOME -->
 <section id="home" class="page active">
-  <h1>Welcome to Chess Academy</h1>
-  <p class="subtitle">Train your tactics. Improve your game. Become a better player.</p>
-
-  <div class="panel">
-    <h2>Your chess journey</h2>
-    <div class="stat-grid">
-      <div class="stat">
-        <strong id="homeSolved">0</strong>
-        <small>Puzzles solved</small>
-      </div>
-      <div class="stat">
-        <strong id="homeGames">0</strong>
-        <small>Games played</small>
-      </div>
-      <div class="stat">
-        <strong id="homeWins">0</strong>
-        <small>Bot wins</small>
-      </div>
-    </div>
-  </div>
-
-  <h2>Choose your training</h2>
-  <div class="cards">
-    <div class="card">
-      <h3>♟ Puzzles</h3>
-      <p>1,500 tactical challenges across five difficulty levels.</p>
-      <button onclick="showPage('puzzles')">Train now</button>
-    </div>
-    <div class="card">
-      <h3>⚔ Play Bots</h3>
-      <p>Challenge three different chess opponents.</p>
-      <button onclick="showPage('bots')">Play now</button>
-    </div>
-    <div class="card">
-      <h3>🎓 Chess Coach</h3>
-      <p>Learn tactics and understand your moves.</p>
-      <button onclick="showPage('puzzles')">Start learning</button>
-    </div>
-  </div>
-</section>
-
-<!-- PUZZLES -->
+<h1>Welcome to Chess Academy</h1><p class="subtitle">Train your tactics. Improve your game. Become a better player.</p>
+<div class="panel"><h2>Your chess journey</h2><div class="stat-grid">
+<div class="stat"><strong id="homeSolved">0</strong><small>Puzzles solved</small></div><div class="stat"><strong id="homeGames">0</strong><small>Games played</small></div><div class="stat"><strong id="homeWins">0</strong><small>Bot wins</small></div>
+</div></div>
+<h2 style="margin-top:25px">Choose your training</h2><div class="cards">
+<div class="card"><h3>♟ Puzzles</h3><p>Real tactical puzzles in five rating ranges. Pick any level whenever you want.</p><button data-go="puzzles">Train now</button></div>
+<div class="card"><h3>⚔ Play Bots</h3><p>Challenge easy, medium, and hard opponents.</p><button data-go="bots">Play now</button></div>
+<div class="card"><h3>🎓 Learn tactics</h3><p>Practice finding checks, captures, forks, pins, and more.</p><button data-go="puzzles">Start learning</button></div>
+</div></section>
 <section id="puzzles" class="page">
-  <h1>Chess Puzzles</h1>
-  <p class="subtitle">Five levels. 300 puzzles each. Work your way up.</p>
-  <div id="levels" class="cards"></div>
-  <div id="puzzlePlay" class="panel hidden" style="margin-top:20px">
-    
-<div id="puzzlePlay" class="panel hidden puzzle-screen">
-
-  <div class="puzzle-top">
-    <div>
-      <h2 id="puzzleTitle">Beginner Puzzle</h2>
-      <p id="puzzleDescription">Find the best move.</p>
-    </div>
-    <div class="puzzle-rating" id="puzzleRating">
-      Chess Puzzle
-    </div>
-  </div>
-
-  <div class="coach-message">
-    <div class="coach-avatar">♞</div>
-    <div class="coach-bubble">
-      <strong id="puzzleStatus">Your turn!</strong>
-      <p id="puzzleCoach">
-        Find the strongest move in this position.
-      </p>
-    </div>
-  </div>
-
-  <div class="puzzle-board-area">
-    <div class="board-wrap">
-      <div id="puzzleBoard" class="board"></div>
-    </div>
-  </div>
-
-  <div class="puzzle-actions">
-    <button onclick="showPuzzleLevels()">← Back</button>
-    <button onclick="resetPuzzle()">↻ Reset</button>
-    <button onclick="nextPuzzle()">Next Puzzle →</button>
-  </div>
-
+<h1>Chess Puzzles</h1><p class="subtitle">Choose any difficulty. You do not have to complete them in order.</p>
+<div id="levels" class="cards"><div class="panel">Preparing puzzle levels…</div></div>
+<div id="puzzlePlay" class="panel puzzle-screen hidden">
+<div class="puzzle-top"><div><h2 id="puzzleTitle">Chess Puzzle</h2><p id="puzzleDescription">Find the best move.</p></div><div class="rating" id="puzzleRating">Puzzle rating</div></div>
+<div class="coach-message"><div class="coach-avatar">♞</div><div class="coach-bubble"><strong id="puzzleStatus">Loading puzzle…</strong><p id="puzzleCoach">Getting your board ready.</p></div></div>
+<div class="puzzle-board-area"><div class="board-wrap"><div id="puzzleBoard" class="board puzzle-board" aria-label="Chess puzzle board"></div></div></div>
+<div class="puzzle-actions"><button id="puzzleBack">← Back to levels</button><button id="puzzleReset">↻ Reset</button><button id="puzzleNext">Next puzzle →</button></div>
 </div>
-
-  <h2 id="puzzleTitle">Chess Puzzle</h2>
-  <p id="puzzleDescription" class="subtitle">Find the best move.</p>
-
-  <div class="bot-layout">
-    <div>
-      <div id="puzzleStatus" class="game-info">Loading puzzle...</div>
-      <div class="board-wrap">
-        <div id="puzzleBoard" class="board"></div>
-      </div>
-      <div class="board-controls">
-        <button onclick="nextPuzzle()">Next puzzle</button>
-        <button onclick="showPuzzleLevels()">Back to levels</button>
-      </div>
-    </div>
-    <div class="panel">
-      <h3>Chess Coach</h3>
-      <div id="puzzleCoach" class="coach">
-        Find the strongest move in the position.
-      </div>
-      <p id="puzzleRating" class="subtitle"></p>
-    </div>
-  </div>
-</div>
-  <div class="panel" style="margin-top:20px">
-    <h3>Puzzle library</h3>
- <p class="subtitle">
-  Real chess puzzles sorted by rating. Choose any level whenever
-  you want. Your progress is saved on this device.
-</p>
-<strong id="puzzleLibraryCount">Puzzle library loading...</strong>
-    <strong>1,500 total puzzle slots</strong>
-  </div>
+<div class="panel" style="margin-top:18px"><h3>Puzzle library</h3><p class="library-note">Puzzles are loaded from a public sample of the Lichess puzzle database. Your solved count is saved on this device. The sample may contain fewer puzzles in some rating ranges.</p><strong id="puzzleLibraryCount">Puzzle library has not been loaded yet.</strong></div>
 </section>
-
-<!-- BOTS -->
 <section id="bots" class="page">
-  <h1>Play Chess</h1>
-  <p class="subtitle">Choose your opponent and challenge yourself.</p>
-
-  <div class="cards" id="botCards">
-    <div class="card">
-      <h3>♘ Easy Bot</h3>
-      <p>Casual opponent. Makes less consistent moves.</p>
-      <button onclick="startGame('easy')">Challenge</button>
-    </div>
-    <div class="card">
-      <h3>♞ Medium Bot</h3>
-      <p>Looks ahead and recognizes basic tactics.</p>
-      <button onclick="startGame('medium')">Challenge</button>
-    </div>
-    <div class="card">
-      <h3>♕ Hard Bot</h3>
-      <p>Calculates deeper and looks for stronger moves.</p>
-      <button onclick="startGame('hard')">Challenge</button>
-    </div>
-  </div>
-
-  <div id="gameArea" class="hidden" style="margin-top:25px">
-    <div class="bot-layout">
-      <div>
-        <div class="game-info panel">
-          <strong id="opponentName">Easy Bot</strong>
-          <div id="status">White to move</div>
-          <label for="colorChoice">Play as:</label>
-          <select id="colorChoice" onchange="changeColor()">
-            <option value="w">White</option>
-            <option value="b">Black</option>
-          </select>
-        </div>
-
-        <div class="board-wrap">
-          <div id="board" class="board"></div>
-        </div>
-
-        <div class="board-controls">
-          <button onclick="undoMove()">↶ Undo</button>
-          <button onclick="restartGame()">↻ Restart</button>
-          <button onclick="showPage('bots')">Exit</button>
-        </div>
-      </div>
-
-      <div style="display:grid;gap:15px">
-        <div class="panel">
-          <h3>🎓 Chess Coach</h3>
-          <div id="coachText" class="coach">
-            Welcome! Select a piece to make your first move.
-            I'll help explain the game as you play.
-          </div>
-        </div>
-
-        <div class="panel">
-          <h3>Move History</h3>
-          <div id="moveList" class="moves">No moves yet.</div>
-        </div>
-
-        <div class="panel">
-          <h3>Game information</h3>
-          <p class="subtitle" id="gameInfo">You are playing chess.</p>
-        </div>
-      </div>
-    </div>
-  </div>
+<h1>Play Chess</h1><p class="subtitle">Choose an opponent and play a complete game.</p>
+<div class="cards" id="botCards">
+<div class="card"><h3>♘ Easy Bot</h3><p>Casual opponent. Makes less consistent moves.</p><button data-start="easy">Challenge</button></div>
+<div class="card"><h3>♞ Medium Bot</h3><p>Looks ahead and recognizes basic tactics.</p><button data-start="medium">Challenge</button></div>
+<div class="card"><h3>♕ Hard Bot</h3><p>Searches deeper for stronger moves.</p><button data-start="hard">Challenge</button></div>
+</div>
+<div id="gameArea" class="hidden" style="margin-top:22px"><div class="bot-layout"><div>
+<div class="game-info panel"><strong id="opponentName">Easy Bot</strong><div id="status" class="status">White to move</div><label for="colorChoice">Play as: </label><select id="colorChoice"><option value="w">White</option><option value="b">Black</option></select></div>
+<div class="board-wrap"><div id="board" class="board" aria-label="Chess game board"></div></div>
+<div class="board-controls"><button id="undo">↶ Undo</button><button id="restart">↻ Restart</button><button id="exitGame">Exit</button></div>
+</div><div style="display:grid;gap:14px"><div class="panel"><h3>Chess Coach</h3><div id="coachText" class="coach">Select a piece to make your first move.</div></div><div class="panel"><h3>Move History</h3><div id="moveList" class="moves">No moves yet.</div></div><div class="panel"><h3>Game information</h3><p id="gameInfo" class="subtitle" style="margin:0">You are playing chess.</p></div></div></div></div>
 </section>
-
-<!-- STATS -->
-<section id="stats" class="page">
-  <h1>Your Statistics</h1>
-  <p class="subtitle">Your Chess Academy progress.</p>
-  <div class="stat-grid">
-    <div class="stat"><strong id="statSolved">0</strong><small>Puzzles solved</small></div>
-    <div class="stat"><strong id="statGames">0</strong><small>Games played</small></div>
-    <div class="stat"><strong id="statWins">0</strong><small>Bot wins</small></div>
-  </div>
-  <div class="panel" style="margin-top:20px">
-    <h3>Bot record</h3>
-    <p id="record">Wins: 0 · Losses: 0 · Draws: 0</p>
-  </div>
-  <div class="panel" style="margin-top:15px">
-    <h3>Puzzle progress</h3>
-    <div id="statLevels"></div>
-  </div>
-</section>
-
+<section id="stats" class="page"><h1>Your Statistics</h1><p class="subtitle">Your Chess Academy progress.</p>
+<div class="stat-grid"><div class="stat"><strong id="statSolved">0</strong><small>Puzzles solved</small></div><div class="stat"><strong id="statGames">0</strong><small>Games played</small></div><div class="stat"><strong id="statWins">0</strong><small>Bot wins</small></div></div>
+<div class="panel" style="margin-top:18px"><h3>Bot record</h3><p id="record">Wins: 0 · Losses: 0 · Draws: 0</p></div>
+<div class="panel" style="margin-top:14px"><h3>Puzzle progress</h3><div id="statLevels"></div></div></section>
 </main>
-
-<script>
-let game;
-let selected = null;
-let humanColor = 'w';
-let botDifficulty = 'easy';
-let botColor = 'b';
-let thinking = false;
-let gameNumber = 0;
-let lastMove = null;
-let puzzleStartFen = null;
-let puzzleStartStep = 1;
-
-const levels = ['Beginner','Easy','Intermediate','Advanced','Expert'];
-
-let data = JSON.parse(localStorage.getItem('chessAcademyData') || 'null') || {
-  solved: 0,
-  games: 0,
-  wins: 0,
-  losses: 0,
-  draws: 0,
-  progress: [0,0,0,0,0]
-};
-
-function saveData() {
-  localStorage.setItem('chessAcademyData', JSON.stringify(data));
-  updateStats();
+<script type="module">
+const $ = id => document.getElementById(id);
+const LEVELS = ["Beginner","Easy","Intermediate","Advanced","Expert"];
+const RANGES = [[0,999],[1000,1399],[1400,1799],[1800,2199],[2200,4000]];
+const SYMBOLS={wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"};
+const PIECE_URL="https://raw.githubusercontent.com/lichess-org/lila/master/public/piece/cburnett/";
+const DEFAULT_DATA={solved:0,games:0,wins:0,losses:0,draws:0,progress:[0,0,0,0,0]};
+let data;
+try{data={...DEFAULT_DATA,...JSON.parse(localStorage.getItem("chessAcademyData")||"{}")};if(!Array.isArray(data.progress)||data.progress.length!==5)data.progress=[0,0,0,0,0]}catch{data={...DEFAULT_DATA,progress:[0,0,0,0,0]}}
+let puzzleBank=[],currentPuzzle=null,puzzleGame=null,puzzleSolution=[],puzzleStep=0,puzzleSelected=null,puzzleLevel=0,puzzleLoading=false,puzzleCompleted=false;
+let game=null,selected=null,humanColor="w",botColor="b",botDifficulty="easy",thinking=false,gameOverRecorded=false;
+const values={p:100,n:320,b:335,r:500,q:900,k:0};
+function saveData(){try{localStorage.setItem("chessAcademyData",JSON.stringify(data))}catch{}updateStats()}
+function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));updateStats()}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
+function updateStats(){
+$("homeSolved").textContent=data.solved;$("homeGames").textContent=data.games;$("homeWins").textContent=data.wins;
+$("statSolved").textContent=data.solved;$("statGames").textContent=data.games;$("statWins").textContent=data.wins;
+$("record").textContent="Wins: "+data.wins+" · Losses: "+data.losses+" · Draws: "+data.draws;
+$("statLevels").innerHTML=LEVELS.map((name,i)=>'<p>'+name+': '+data.progress[i]+' solved</p><div class="progress"><div style="width:'+Math.min(100,data.progress[i]/3)+'%"></div></div>').join("");
 }
-
-function showPage(id) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  document.querySelectorAll('nav button').forEach(b =>
-    b.classList.toggle('active', b.dataset.page === id)
-  );
-  updateStats();
+function parseCSVLine(line){let fields=[],value="",quoted=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'&&quoted){value+='"';i++}else if(c==='"'){quoted=!quoted}else if(c===","&&!quoted){fields.push(value);value=""}else value+=c}fields.push(value);return fields}
+function buildLevels(){
+$("levels").innerHTML=LEVELS.map((name,i)=>{const available=puzzleBank.filter(p=>p.rating>=RANGES[i][0]&&p.rating<=RANGES[i][1]).length;return '<div class="card"><h3>'+name+'</h3><div class="number">'+data.progress[i]+' solved</div><p>'+(puzzleBank.length?available+" puzzles in this sample":"Puzzle library loads when you choose this level.")+'</p><div class="progress"><div style="width:'+Math.min(100,data.progress[i]/3)+'%"></div></div><button data-level="'+i+'">Play '+name+'</button></div>'}).join("");
+document.querySelectorAll("[data-level]").forEach(b=>b.addEventListener("click",()=>openPuzzleLevel(Number(b.dataset.level))));
 }
-
-document.querySelectorAll('nav button').forEach(button => {
-  button.addEventListener('click', () => showPage(button.dataset.page));
-});
-
-function updateStats() {
-  document.getElementById('homeSolved').textContent = data.solved;
-  document.getElementById('homeGames').textContent = data.games;
-  document.getElementById('homeWins').textContent = data.wins;
-
-  document.getElementById('statSolved').textContent = data.solved;
-  document.getElementById('statGames').textContent = data.games;
-  document.getElementById('statWins').textContent = data.wins;
-
-  document.getElementById('record').textContent =
-    `Wins: ${data.wins} · Losses: ${data.losses} · Draws: ${data.draws}`;
-
-  document.getElementById('statLevels').innerHTML = levels.map((name,i) => `
-    <p>${name}: ${data.progress[i]} / 300</p>
-    <div class="progress"><div style="width:${data.progress[i]/3}%"></div></div>
-  `).join('');
+async function loadPuzzleBank(){
+if(puzzleBank.length)return true;if(puzzleLoading)return false;puzzleLoading=true;
+$("puzzleStatus").textContent="Downloading puzzle library…";$("puzzleCoach").textContent="Connecting to the puzzle database."; $("puzzleLibraryCount").textContent="Loading puzzles…";
+const urls=["https://cdn.jsdelivr.net/gh/aKevinM/Lichess-Puzzles-Analysis@main/lichess_db_puzzle_sample.csv","https://raw.githubusercontent.com/aKevinM/Lichess-Puzzles-Analysis/main/lichess_db_puzzle_sample.csv"];
+let lastError="Could not reach either puzzle source.";
+for(const url of urls){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{
+const response=await fetch(url,{signal:controller.signal,cache:"no-store"});if(!response.ok)throw new Error("Server returned HTTP "+response.status);
+const csv=await response.text();const rows=csv.trim().split(/\r?\n/);if(rows.length<2||!rows[0].includes("PuzzleId")||!rows[0].includes("FEN"))throw new Error("The downloaded file was not a valid puzzle CSV.");
+const loaded=rows.slice(1).map(row=>{const c=parseCSVLine(row);return{id:c[0],fen:c[1],moves:c[2]?c[2].trim().split(/\s+/):[],rating:Number(c[3]),themes:c[7]||""}}).filter(p=>p.id&&p.fen&&p.moves.length>=2&&Number.isFinite(p.rating));
+if(!loaded.length)throw new Error("No valid puzzles were found in the file.");
+puzzleBank=loaded;$("puzzleLibraryCount").textContent=loaded.length+" real puzzles loaded.";buildLevels();puzzleLoading=false;clearTimeout(timeout);return true;
+}catch(error){lastError=error?.message||String(error);console.warn("Puzzle source failed",url,error)}finally{clearTimeout(timeout)}}
+puzzleLoading=false;$("puzzleLibraryCount").textContent="Puzzle download failed: "+lastError;$("puzzleStatus").textContent="Could not load puzzles. Check your connection and try again.";$("puzzleCoach").textContent="The puzzle source could not be reached. Your saved progress is safe.";return false;
 }
-
-
-
-function buildLevels() {
-  const container = document.getElementById('levels');
-
-  container.innerHTML = levels.map((name, i) => {
-    const range = puzzleRanges[i];
-    const available = puzzleBank.filter(p =>
-      p.rating >= range[0] && p.rating <= range[1]
-    ).length;
-
-    return `
-      <div class="card">
-        <h3>${name}</h3>
-        <div class="number">${data.progress[i]} solved</div>
-        <p>${puzzleBank.length
-          ? available + ' puzzles available.'
-          : 'Tap below to load the puzzle library.'}</p>
-        <div class="progress">
-          <div style="width:${Math.min(100, data.progress[i] / 3)}%"></div>
-        </div>
-        <button onclick="openPuzzleLevel(${i})">
-          Play ${name}
-        </button>
-      </div>
-    `;
-  }).join('');
+function uciMove(uci){return{from:uci.slice(0,2),to:uci.slice(2,4),...(uci.length>4?{promotion:uci[4]}:{})}}
+async function openPuzzleLevel(level){
+if(!window.Chess){$("puzzleStatus").textContent="Chess engine is still loading. Try again in a moment.";return}
+puzzleLevel=level;$("puzzlePlay").classList.remove("hidden");$("puzzlePlay").scrollIntoView({behavior:"smooth",block:"start"});
+if(!await loadPuzzleBank())return;
+const list=puzzleBank.filter(p=>p.rating>=RANGES[level][0]&&p.rating<=RANGES[level][1]);
+if(!list.length){$("puzzleStatus").textContent="No puzzles in this rating range in the sample database."; $("puzzleCoach").textContent="Try another level. You can choose any level at any time.";return}
+startRandomPuzzle(list);
 }
-
-
-
-let puzzleBank = [];
-let currentPuzzle = null;
-let puzzleGame = null;
-let puzzleSolution = [];
-let puzzleStep = 0;
-let puzzleSelected = null;
-let puzzleLevel = 0;
-let puzzleLoading = false;
-
-const puzzleRanges = [
-  [0, 999],
-  [1000, 1399],
-  [1400, 1799],
-  [1800, 2199],
-  [2200, 4000]
-];
-
-
-async function loadPuzzleBank() {
-  if (puzzleBank.length) return true;
-
-  const status = document.getElementById('puzzleStatus');
-  const count = document.getElementById('puzzleLibraryCount');
-
-  status.textContent = 'Downloading puzzle library...';
-  count.textContent = 'Loading puzzles...';
-
-  const urls = [
-    'https://cdn.jsdelivr.net/gh/aKevinM/Lichess-Puzzles-Analysis@main/lichess_db_puzzle_sample.csv',
-    'https://raw.githubusercontent.com/aKevinM/Lichess-Puzzles-Analysis/main/lichess_db_puzzle_sample.csv'
-  ];
-
-  let lastError;
-
-  for (const url of urls) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
-
-      let response;
-
-      try {
-        response = await fetch(url, {
-          signal: controller.signal,
-          cache: 'no-store'
-        });
-      } finally {
-        clearTimeout(timeout);
-      }
-
-      if (!response.ok) {
-        throw new Error('Download failed: ' + response.status);
-      }
-
-      const csv = await response.text();
-      const rows = csv.trim().split(/\r?\n/);
-
-      const loaded = rows.slice(1).map(row => {
-        const columns = parsePuzzleCSVLine(row);
-
-        return {
-          id: columns[0],
-          fen: columns[1],
-          moves: columns[2] ? columns[2].trim().split(/\s+/) : [],
-          rating: Number(columns[3]),
-          themes: columns[7] || ''
-        };
-      }).filter(p =>
-        p.fen &&
-        p.moves.length >= 2 &&
-        Number.isFinite(p.rating)
-      );
-
-      if (!loaded.length) {
-        throw new Error('No valid puzzles were found.');
-      }
-
-      puzzleBank = loaded;
-
-      count.textContent =
-        puzzleBank.length + ' puzzles loaded successfully.';
-
-      buildLevels();
-
-      status.textContent = 'Puzzle library ready!';
-
-      return true;
-
-    } catch (error) {
-      lastError = error;
-      console.error('Puzzle source failed:', url, error);
-    }
-  }
-
-  count.textContent = 'Puzzle download failed.';
-
-  status.textContent =
-    'Could not download puzzles. Check your connection and tap Back, then try again.';
-
-  document.getElementById('puzzleCoach').textContent =
-    'The puzzle database could not be reached. Your progress has not been affected.';
-
-  console.error('All puzzle sources failed:', lastError);
-
-  return false;
+function startRandomPuzzle(list){
+if(!list.length)return;const other=list.filter(p=>p.id!==currentPuzzle?.id);currentPuzzle=(other.length?other:list)[Math.floor(Math.random()*(other.length||list.length))];
+try{puzzleGame=new window.Chess(currentPuzzle.fen);puzzleSolution=currentPuzzle.moves.slice();puzzleStep=0;puzzleSelected=null;puzzleCompleted=false;
+puzzleGame.move(uciMove(puzzleSolution[0]));puzzleStep=1;
+}catch(error){console.warn("Skipping invalid puzzle",error);const rest=list.filter(p=>p.id!==currentPuzzle.id);if(rest.length)startRandomPuzzle(rest);else{$("puzzleStatus").textContent="The sample puzzle data was invalid. Try another level."}return}
+$("puzzleTitle").textContent=LEVELS[puzzleLevel]+" Puzzle";$("puzzleDescription").textContent="Find the best move for the side at the bottom of the board.";
+$("puzzleRating").textContent="Rating "+currentPuzzle.rating;$("puzzleStatus").textContent="Your turn. Find the best move!";
+$("puzzleCoach").textContent="Look for checks, captures, forks, pins, and threats.";renderPuzzleBoard();
 }
-
-
-function parsePuzzleCSVLine(line) {
-  const fields = [];
-  let value = '';
-  let quoted = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-
-    if (char === '"' && line[i + 1] === '"' && quoted) {
-      value += '"';
-      i++;
-    } else if (char === '"') {
-      quoted = !quoted;
-    } else if (char === ',' && !quoted) {
-      fields.push(value);
-      value = '';
-    } else {
-      value += char;
-    }
-  }
-
-  fields.push(value);
-  return fields;
+function resetPuzzle(){if(!currentPuzzle)return;try{puzzleGame=new window.Chess(currentPuzzle.fen);puzzleGame.move(uciMove(puzzleSolution[0]));puzzleStep=1;puzzleSelected=null;puzzleCompleted=false;$("puzzleStatus").textContent="Your turn. Try again!";$("puzzleCoach").textContent="The position has been reset. Find the strongest move.";renderPuzzleBoard()}catch(e){$("puzzleStatus").textContent="Could not reset this puzzle. Load the next one."}}
+function addPiece(square,piece){const img=document.createElement("img");img.className="piece-image";img.alt=(piece.color==="w"?"White ":"Black ")+({p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen",k:"king"}[piece.type]);img.src=PIECE_URL+piece.color+piece.type.toUpperCase()+".svg";img.onerror=()=>{const span=document.createElement("span");span.className="piece-fallback "+(piece.color==="w"?"white":"black");span.textContent=SYMBOLS[piece.color+piece.type];img.replaceWith(span)};square.appendChild(img)}
+function renderBoard(element,chess,orientation,selectedSquare,onClick,legalHints=true){
+if(!chess)return;element.innerHTML="";const pos=chess.board(),ranks=orientation==="w"?[0,1,2,3,4,5,6,7]:[7,6,5,4,3,2,1,0],files=orientation==="w"?[0,1,2,3,4,5,6,7]:[7,6,5,4,3,2,1,0];
+const legal=selectedSquare&&legalHints?chess.moves({square:selectedSquare,verbose:true}):[],targets=legal.map(m=>m.to);
+ranks.forEach(r=>files.forEach(f=>{const name="abcdefgh"[f]+(8-r),piece=pos[r][f],btn=document.createElement("button");btn.type="button";btn.className="square "+((r+f)%2===0?"light":"dark");if(selectedSquare===name)btn.classList.add("selected");if(targets.includes(name)){btn.classList.add("target");if(piece)btn.classList.add("occupied")}if(piece)addPiece(btn,piece);btn.addEventListener("click",()=>onClick(name));element.appendChild(btn)}));
 }
-
-
-
-async function openPuzzleLevel(level) {
-  if (!window.Chess) {
-    alert('Chess engine is still loading. Try again.');
-    return;
-  }
-
-  puzzleLevel = level;
-  document.getElementById('puzzlePlay').classList.remove('hidden');
-
-  const loaded = await loadPuzzleBank();
-  if (!loaded) return;
-
-  const range = puzzleRanges[level];
-  const available = puzzleBank.filter(p =>
-    p.rating >= range[0] && p.rating <= range[1]
-  );
-
-  if (!available.length) {
-    document.getElementById('puzzleStatus').textContent =
-      'No puzzles found in this rating range in the current sample.';
-    return;
-  }
-
-  document.getElementById('puzzlePlay').scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
-
-  startRandomPuzzle(available);
+function renderPuzzleBoard(){if(!puzzleGame)return;renderBoard($("puzzleBoard"),puzzleGame,puzzleGame.turn(),puzzleSelected,puzzleSquareClick)}
+function puzzleSquareClick(square){
+if(!puzzleGame||puzzleCompleted||puzzleGame.isGameOver())return;const piece=puzzleGame.get(square);
+if(puzzleSelected){const legal=puzzleGame.moves({square:puzzleSelected,verbose:true}),move=legal.find(m=>m.to===square);if(move){
+const expected=puzzleSolution[puzzleStep];const expectedPromotion=expected&&expected.length>4?expected[4]:"q";const promotion=move.promotion?(expectedPromotion||"q"):undefined;const attempted=puzzleSelected+square+(promotion||"");
+if(attempted!==expected){$("puzzleStatus").textContent="Not quite — try again."; $("puzzleCoach").textContent="That move is legal, but it is not the solution. Look for a forcing move.";puzzleSelected=null;renderPuzzleBoard();return}
+try{puzzleGame.move({from:puzzleSelected,to:square,promotion});puzzleStep++;puzzleSelected=null;
+if(puzzleStep>=puzzleSolution.length){finishPuzzle();return}
+puzzleGame.move(uciMove(puzzleSolution[puzzleStep]));puzzleStep++;
+if(puzzleStep>=puzzleSolution.length){finishPuzzle();return}
+$("puzzleStatus").textContent="Correct! Keep going.";$("puzzleCoach").textContent="Your opponent replied. Find the next move in the combination.";renderPuzzleBoard();return
+}catch(error){console.error("Puzzle move error",error);$("puzzleStatus").textContent="Puzzle data error. Try the next puzzle.";return}}
 }
-
-function startRandomPuzzle(list) {
-  const choices = list.filter(p => p.id !== currentPuzzle?.id);
-  const pool = choices.length ? choices : list;
-
-  currentPuzzle = pool[Math.floor(Math.random() * pool.length)];
-  puzzleGame = new Chess(currentPuzzle.fen);
-  puzzleSolution = currentPuzzle.moves.slice();
-  puzzleStep = 0;
-  puzzleSelected = null;
-
-  // The first move is the opponent's move from the original game.
-  const first = uciToMove(puzzleSolution[0]);
-
-  try {
-    puzzleGame.move(first);
-    puzzleStep = 1;
-    puzzleStartFen = puzzleGame.fen();
-puzzleStartStep = puzzleStep;
-  } catch (error) {
-    console.error('Invalid puzzle starting move', error);
-    startRandomPuzzle(list.filter(p => p.id !== currentPuzzle.id));
-    return;
-  }
-
-  document.getElementById('puzzleTitle').textContent =
-    levels[puzzleLevel] + ' Puzzle';
-
-  document.getElementById('puzzleDescription').textContent =
-    'Find the best move for the side at the bottom of the board.';
-
-  document.getElementById('puzzleRating').textContent =
-    'Puzzle rating: ' + currentPuzzle.rating;
-
-  document.getElementById('puzzleCoach').textContent =
-    'Look for checks, captures, forks, pins, and threats.';
-
-  document.getElementById('puzzleStatus').textContent =
-    'Your turn. Find the best move!';
-
-  renderPuzzleBoard();
+if(piece&&piece.color===puzzleGame.turn())puzzleSelected=square;else puzzleSelected=null;renderPuzzleBoard();
 }
-function resetPuzzle() {
-  if (!puzzleStartFen) return;
-
-  puzzleGame = new Chess(puzzleStartFen);
-  puzzleStep = puzzleStartStep;
-  puzzleSelected = null;
-
-  document.getElementById('puzzleStatus').textContent =
-    'Your turn!';
-
-  document.getElementById('puzzleCoach').textContent =
-    'Try the puzzle again. Look for the strongest move.';
-
-  renderPuzzleBoard();
+function finishPuzzle(){puzzleCompleted=true;$("puzzleStatus").textContent="Puzzle solved! Excellent work.";$("puzzleCoach").textContent="You found the complete solution. Try another puzzle when you are ready.";data.solved++;data.progress[puzzleLevel]++;saveData();buildLevels();renderPuzzleBoard()}
+function nextPuzzle(){if(!puzzleBank.length){openPuzzleLevel(puzzleLevel);return}const list=puzzleBank.filter(p=>p.rating>=RANGES[puzzleLevel][0]&&p.rating<=RANGES[puzzleLevel][1]);if(list.length)startRandomPuzzle(list);else{$("puzzleStatus").textContent="No puzzles available for this level in the current sample."}}
+$("puzzleBack").addEventListener("click",()=>{$("puzzlePlay").classList.add("hidden");$("levels").scrollIntoView({behavior:"smooth",block:"start"})});
+$("puzzleReset").addEventListener("click",resetPuzzle);$("puzzleNext").addEventListener("click",nextPuzzle);
+function startGame(difficulty){
+if(!window.Chess){$("status").textContent="Chess engine is still loading.";return}
+botDifficulty=difficulty;humanColor=$("colorChoice").value;botColor=humanColor==="w"?"b":"w";$("gameArea").classList.remove("hidden");$("botCards").classList.add("hidden");$("opponentName").textContent=difficulty[0].toUpperCase()+difficulty.slice(1)+" Bot";$("gameInfo").textContent="Playing as "+(humanColor==="w"?"White":"Black")+" against the "+difficulty+" bot.";
+game=new window.Chess();selected=null;thinking=false;gameOverRecorded=false;renderGame();if(game.turn()===botColor)botTurn();
 }
-function uciToMove(uci) {
-  return {
-    from: uci.slice(0, 2),
-    to: uci.slice(2, 4),
-    promotion: uci.length > 4 ? uci[4] : undefined
-  };
+document.querySelectorAll("[data-start]").forEach(b=>b.addEventListener("click",()=>startGame(b.dataset.start)));
+$("colorChoice").addEventListener("change",()=>{if(game)startGame(botDifficulty)});
+$("exitGame").addEventListener("click",()=>{$("gameArea").classList.add("hidden");$("botCards").classList.remove("hidden");game=null});
+$("restart").addEventListener("click",()=>{if(!game)return;game=new window.Chess();selected=null;thinking=false;gameOverRecorded=false;renderGame();if(game.turn()===botColor)botTurn()});
+$("undo").addEventListener("click",undoMove);
+function renderGame(){if(!game)return;renderBoard($("board"),game,humanColor,selected,clickGameSquare);updateGameInfo()}
+function clickGameSquare(square){
+if(!game||thinking||game.isGameOver()||game.turn()!==humanColor)return;const piece=game.get(square);
+if(selected){const moves=game.moves({square:selected,verbose:true}),move=moves.find(m=>m.to===square);if(move){let promotion=move.promotion?"q":undefined;try{game.move({from:selected,to:square,promotion});selected=null;explainMove(game.history({verbose:true}).slice(-1)[0]);renderGame();if(!game.isGameOver())setTimeout(botTurn,180);else recordEnd();return}catch(e){console.warn(e)}}}
+selected=piece&&piece.color===humanColor?square:null;renderGame();
 }
-
-function renderPuzzleBoard() {
-  if (!puzzleGame) return;
-
-  const board = document.getElementById('puzzleBoard');
-  board.innerHTML = '';
-
-  const position = puzzleGame.board();
-  const playerColor = puzzleGame.turn();
-
-  // The side to move is always displayed at the bottom.
-  const ranks = playerColor === 'w'
-    ? [0,1,2,3,4,5,6,7]
-    : [7,6,5,4,3,2,1,0];
-
-  const files = playerColor === 'w'
-    ? [0,1,2,3,4,5,6,7]
-    : [7,6,5,4,3,2,1,0];
-
-  const legalMoves = puzzleSelected
-    ? puzzleGame.moves({square:puzzleSelected, verbose:true})
-    : [];
-
-  const targets = legalMoves.map(m => m.to);
-
-  ranks.forEach(r => {
-    files.forEach(f => {
-      const squareName = 'abcdefgh'[f] + (8-r);
-      const piece = position[r][f];
-      const button = document.createElement('button');
-
-      button.className = 'square ' +
-        ((r+f)%2===0 ? 'light' : 'dark');
-
-      if (puzzleSelected === squareName) {
-        button.classList.add('selected');
-      }
-
-      if (targets.includes(squareName)) {
-        button.classList.add('target');
-        if (piece) button.classList.add('occupied');
-      }
-
-      if (piece) {
-        const span = document.createElement('span');
-        span.className = 'piece ' +
-          (piece.color === 'w' ? 'white' : 'black') +
-          (piece.type === 'p' ? ' pawn' : '');
-
-        span.textContent = getPieceSymbol(piece);
-        button.appendChild(span);
-      }
-
-      button.addEventListener('click', () =>
-        puzzleSquareClick(squareName)
-      );
-
-      board.appendChild(button);
-    });
-  });
+function explainMove(move){let message="You played "+move.san+". ";if(move.captured)message+="You captured a "+move.captured+". ";if(game.isCheckmate())message+="Checkmate!";else if(game.isCheck())message+="You gave check.";else message+="Think about your opponent's next threat.";$("coachText").textContent=message}
+function updateGameInfo(){
+const status=$("status");if(game.isCheckmate())status.textContent="Checkmate! "+(game.turn()==="w"?"Black":"White")+" wins.";else if(game.isStalemate())status.textContent="Draw by stalemate.";else if(game.isDraw())status.textContent="Game drawn.";else status.textContent=(game.turn()==="w"?"White":"Black")+" to move"+(game.isCheck()?" — CHECK!":"");
+const history=game.history();$("moveList").textContent=history.length?history.map((m,i)=>(i%2===0?Math.floor(i/2)+1+". ":"")+m).join(" "):"No moves yet.";
 }
-
-function puzzleSquareClick(square) {
-  if (!puzzleGame || puzzleGame.isGameOver()) return;
-
-  const piece = puzzleGame.get(square);
-  const turn = puzzleGame.turn();
-
-  if (puzzleSelected) {
-    const legal = puzzleGame.moves({
-      square: puzzleSelected,
-      verbose: true
-    });
-
-    const move = legal.find(m => m.to === square);
-
-    if (move) {
-      let promotion;
-
-      if (move.promotion) {
-        promotion = prompt(
-          'Promote to q, r, b, or n:',
-          'q'
-        );
-
-        promotion = ['q','r','b','n'].includes(
-          (promotion || 'q').toLowerCase()
-        ) ? promotion.toLowerCase() : 'q';
-      }
-
-      submitPuzzleMove({
-        from: puzzleSelected,
-        to: square,
-        promotion
-      });
-
-      puzzleSelected = null;
-      return;
-    }
-  }
-
-  if (piece && piece.color === turn) {
-    puzzleSelected = square;
-  } else {
-    puzzleSelected = null;
-  }
-
-  renderPuzzleBoard();
-}
-
-function submitPuzzleMove(move) {
-  const expected = puzzleSolution[puzzleStep];
-
-  if (!expected) return;
-
-  const attempted =
-    move.from + move.to + (move.promotion || '');
-
-  if (attempted !== expected) {
-    document.getElementById('puzzleCoach').textContent =
-      'Not quite. Look for a stronger move. Try again!';
-
-    document.getElementById('puzzleStatus').textContent =
-      'Incorrect move — try again.';
-
-    return;
-  }
-
-  puzzleGame.move(move);
-  puzzleStep++;
-
-  if (puzzleStep >= puzzleSolution.length) {
-    finishPuzzle();
-    return;
-  }
-
-  // Play the opponent's reply automatically.
-  const reply = uciToMove(puzzleSolution[puzzleStep]);
-
-  try {
-    puzzleGame.move(reply);
-    puzzleStep++;
-  } catch (error) {
-    console.error('Puzzle reply was invalid', error);
-    document.getElementById('puzzleStatus').textContent =
-      'Puzzle data error. Please load another puzzle.';
-    return;
-  }
-
-  if (puzzleStep >= puzzleSolution.length) {
-    finishPuzzle();
-    return;
-  }
-
-  document.getElementById('puzzleCoach').textContent =
-    'Good move! Now find the next move in the combination.';
-
-  document.getElementById('puzzleStatus').textContent =
-    'Correct! Keep going.';
-
-  renderPuzzleBoard();
-}
-
-function finishPuzzle() {
-  document.getElementById('puzzleStatus').textContent =
-    'Puzzle solved! Excellent work.';
-
-  document.getElementById('puzzleCoach').textContent =
-    'You found the complete solution. Look back at the combination and notice how the moves work together.';
-
-  data.solved++;
-  data.progress[puzzleLevel]++;
-
-  saveData();
-  buildLevels();
-  renderPuzzleBoard();
-}
-
-function nextPuzzle() {
-  const range = puzzleRanges[puzzleLevel];
-  const available = puzzleBank.filter(p =>
-    p.rating >= range[0] && p.rating <= range[1]
-  );
-
-  if (available.length) startRandomPuzzle(available);
-}
-
-function showPuzzleLevels() {
-  document.getElementById('puzzlePlay').classList.add('hidden');
-  document.getElementById('levels').scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
-}
-
-
-function startGame(difficulty) {
-  if (!window.Chess) {
-    alert('Chess engine is still loading. Try again in a moment.');
-    return;
-  }
-
-  botDifficulty = difficulty;
-  humanColor = document.getElementById('colorChoice').value;
-  botColor = humanColor === 'w' ? 'b' : 'w';
-
-  document.getElementById('gameArea').classList.remove('hidden');
-  document.getElementById('botCards').classList.add('hidden');
-
-  document.getElementById('opponentName').textContent =
-    difficulty.charAt(0).toUpperCase()+difficulty.slice(1)+' Bot';
-
-  document.getElementById('gameInfo').textContent =
-    `Playing as ${humanColor === 'w' ? 'White' : 'Black'} against the ${difficulty} bot.`;
-
-  game = new Chess();
-  selected = null;
-  lastMove = null;
-  thinking = false;
-  gameNumber++;
-  render();
-
-  if (game.turn() === botColor) botTurn();
-}
-
-function changeColor() {
-  if (!game) return;
-  startGame(botDifficulty);
-}
-
-function restartGame() {
-  if (!game) return;
-  game = new Chess();
-  selected = null;
-  lastMove = null;
-  thinking = false;
-  render();
-  if (game.turn() === botColor) botTurn();
-}
-
-function getPieceSymbol(piece) {
-  const symbols = {
-    wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',
-    bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'
-  };
-  return symbols[piece.color + piece.type];
-}
-
-function render() {
-  if (!game) return;
-
-  const board = document.getElementById('board');
-  board.innerHTML = '';
-
-  const position = game.board();
-  const moves = selected ? game.moves({square:selected,verbose:true}) : [];
-  const targets = moves.map(m => m.to);
-
-const ranks = humanColor === 'w'
-  ? [0,1,2,3,4,5,6,7]
-  : [7,6,5,4,3,2,1,0];
-
-const files = humanColor === 'w'
-  ? [0,1,2,3,4,5,6,7]
-  : [7,6,5,4,3,2,1,0];
-
-  ranks.forEach(r => {
-    files.forEach(f => {
-      const squareName = 'abcdefgh'[f] + (8-r);
-      const piece = position[r][f];
-      const button = document.createElement('button');
-
-      button.className = 'square ' +
-        ((r+f)%2===0 ? 'light' : 'dark');
-
-      if (selected === squareName) button.classList.add('selected');
-      if (targets.includes(squareName)) {
-        button.classList.add('target');
-        if (piece) button.classList.add('occupied');
-      }
-
-      if (piece) {
-        const span = document.createElement('span');
-       span.className = 'piece ' +
-  (piece.color==='w'?'white':'black') +
-  (piece.type==='p'?' pawn':'');
-        span.textContent = getPieceSymbol(piece);
-        button.appendChild(span);
-      }
-
-      button.disabled = thinking || game.isGameOver();
-      button.addEventListener('click', () => clickSquare(squareName));
-      board.appendChild(button);
-    });
-  });
-
-  updateGameInfo();
-}
-
-function clickSquare(square) {
-  if (!game || thinking || game.isGameOver() || game.turn() !== humanColor) return;
-
-  const piece = game.get(square);
-
-  if (selected) {
-    const legal = game.moves({square:selected,verbose:true});
-    const move = legal.find(m => m.to === square);
-
-    if (move) {
-      let promotion;
-      if (move.promotion) {
-        promotion = prompt('Promote to: q (queen), r (rook), b (bishop), n (knight)', 'q');
-        promotion = ['q','r','b','n'].includes((promotion||'q').toLowerCase())
-          ? promotion.toLowerCase() : 'q';
-      }
-      makeMove({from:selected,to:square,promotion});
-      selected = null;
-      render();
-      if (!game.isGameOver()) setTimeout(botTurn,150);
-      return;
-    }
-  }
-
-  if (piece && piece.color === humanColor) {
-    selected = square;
-  } else {
-    selected = null;
-  }
-
-  render();
-}
-
-function makeMove(move) {
-  try {
-    const result = game.move(move);
-    lastMove = result;
-    if (result) {
-      if (result.color === humanColor) {
-        explainMove(result);
-      } else {
-        document.getElementById('coachText').textContent =
-          `The bot played ${result.san}. Look at how the move changes the position.`;
-      }
-    }
-    render();
-    checkEnd();
-    return result;
-  } catch(e) {
-    console.error(e);
-    return null;
-  }
-}
-
-function explainMove(move) {
-  let message = `You played ${move.san}. `;
-
-  if (move.captured) {
-    message += `You captured a ${move.captured}. `;
-  }
-  if (move.flags.includes('k')) {
-    message += 'You castled kingside, bringing your king to safety. ';
-  }
-  if (move.flags.includes('q')) {
-    message += 'You castled queenside, bringing your king to safety. ';
-  }
-  if (move.flags.includes('p')) {
-    message += 'You promoted your pawn! ';
-  }
-  if (game.isCheckmate()) {
-    message += 'Checkmate! Excellent finish!';
-  } else if (game.isCheck()) {
-    message += 'You gave check!';
-  } else {
-    message += 'Think about what your opponent can do next.';
-  }
-
-  document.getElementById('coachText').textContent = message;
-}
-
-function botTurn() {
-  if (!game || game.isGameOver() || game.turn() !== botColor || thinking) return;
-
-  thinking = true;
-  render();
-  document.getElementById('status').textContent = 'Bot is thinking...';
-
-  setTimeout(() => {
-    if (!game || game.isGameOver() || game.turn() !== botColor) {
-      thinking = false;
-      render();
-      return;
-    }
-
-    const move = chooseBotMove();
-    if (move) {
-      makeMove(move);
-    }
-
-    thinking = false;
-    render();
-  }, 150);
-}
-
-const values = {p:100,n:320,b:335,r:500,q:900,k:0};
-
-function evaluate(position) {
-  const board = position.board();
-  let score = 0;
-
-  for (let r=0;r<8;r++) {
-    for (let f=0;f<8;f++) {
-      const p = board[r][f];
-      if (!p) continue;
-
-      const value = values[p.type];
-
-      let positional = 0;
-      if (p.type !== 'k') {
-        const center = 3.5 - (Math.abs(3.5-r)+Math.abs(3.5-f))/2;
-        positional = center * (p.type === 'n' || p.type === 'b' ? 9 : 2);
-      }
-
-      score += (p.color === 'w' ? 1 : -1) * (value + positional);
-    }
-  }
-
-  return position.turn() === 'w' ? score : -score;
-}
-
-function orderedMoves(position) {
-  return position.moves({verbose:true}).sort((a,b) => {
-    const score = m => (m.captured ? values[m.captured]*10-values[m.piece] : 0)
-      + (m.promotion ? values[m.promotion] : 0);
-    return score(b)-score(a);
-  });
-}
-
-function search(position, depth, alpha, beta, ply=0) {
-  if (position.isCheckmate()) return -100000 + ply;
-  if (position.isDraw()) return 0;
-  if (depth === 0) return evaluate(position);
-
-  let best = -Infinity;
-  const moves = orderedMoves(position);
-
-  for (const m of moves) {
-    const next = new Chess(position.fen());
-    next.move({from:m.from,to:m.to,promotion:m.promotion});
-
-    const score = -search(next,depth-1,-beta,-alpha,ply+1);
-    best = Math.max(best,score);
-    alpha = Math.max(alpha,score);
-
-    if (alpha >= beta) break;
-  }
-
-  return best;
-}
-
-function chooseBotMove() {
-  const moves = orderedMoves(game);
-  if (!moves.length) return null;
-
-  if (botDifficulty === 'easy') {
-    // Easy bot chooses from a selection of legal moves.
-    const candidates = moves.slice(0,Math.min(10,moves.length));
-    return candidates[Math.floor(Math.random()*candidates.length)];
-  }
-
-  const depth = botDifficulty === 'medium' ? 2 : 3;
-  let bestScore = -Infinity;
-  let bestMoves = [];
-
-  for (const m of moves) {
-    const next = new Chess(game.fen());
-    next.move({from:m.from,to:m.to,promotion:m.promotion});
-
-    const score = -search(next,depth-1,-Infinity,Infinity,1);
-
-    if (score > bestScore) {
-      bestScore = score;
-      bestMoves = [m];
-    } else if (score === bestScore) {
-      bestMoves.push(m);
-    }
-  }
-
-  return bestMoves[Math.floor(Math.random()*bestMoves.length)];
-}
-
-function updateGameInfo() {
-  if (!game) return;
-
-  const status = document.getElementById('status');
-
-  if (game.isCheckmate()) {
-    const winner = game.turn() === 'w' ? 'Black' : 'White';
-    status.textContent = `Checkmate! ${winner} wins.`;
-  } else if (game.isStalemate()) {
-    status.textContent = 'Draw by stalemate.';
-  } else if (game.isDraw()) {
-    status.textContent = 'Game drawn.';
-  } else {
-    status.textContent =
-      (game.turn()==='w'?'White':'Black') + ' to move' +
-      (game.isCheck()?' — CHECK!':'');
-  }
-
-  const history = game.history();
-  document.getElementById('moveList').textContent =
-    history.length ? history.map((m,i) =>
-      (i%2===0 ? Math.floor(i/2)+1+'. ' : '') + m
-    ).join(' ') : 'No moves yet.';
-}
-
-function checkEnd() {
-  if (!game.isGameOver()) return;
-
-  const history = game.history();
-  if (history.length === 0) return;
-
-  const winner = game.isCheckmate()
-    ? (game.turn()==='w'?'b':'w')
-    : null;
-
-  if (!winner) data.draws++;
-  else if (winner === humanColor) data.wins++;
-  else data.losses++;
-
-  data.games++;
-  saveData();
-
-  document.getElementById('coachText').textContent =
-    game.isCheckmate()
-      ? (winner===humanColor ? 'Congratulations! You won by checkmate!' : 'The bot won this game. Review the moves and try again!')
-      : 'The game ended in a draw. Good game!';
-
-  document.getElementById('status').textContent =
-    game.isCheckmate() ? 'CHECKMATE' : 'DRAW';
-}
-
-function undoMove() {
-  if (!game || thinking) return;
-
-  if (game.history().length) game.undo();
-
-  // Undo the preceding human move as well when available.
-  if (game.history().length && game.turn() === botColor) {
-    game.undo();
-  }
-
-  selected = null;
-  thinking = false;
-  render();
-
-  document.getElementById('coachText').textContent =
-    'Move undone. Try a different idea.';
-}
-
-window.addEventListener('chess-ready', () => {
-  buildLevels();
-  updateStats();
-});
-
-buildLevels();
-updateStats();
-
-window.addEventListener('chess-ready', () => {
-  buildLevels();
-  updateStats();
-});
+function evaluate(position){let score=0;const board=position.board();for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=board[r][f];if(!p)continue;let bonus=0;if(p.type!=="k"){const center=3.5-(Math.abs(3.5-r)+Math.abs(3.5-f))/2;bonus=center*(p.type==="n"||p.type==="b"?8:2)}score+=(p.color==="w"?1:-1)*(values[p.type]+bonus)}return position.turn()==="w"?score:-score}
+function orderedMoves(position){return position.moves({verbose:true}).sort((a,b)=>{const s=m=>(m.captured?values[m.captured]*10-values[m.piece]:0)+(m.promotion?values[m.promotion]:0);return s(b)-s(a)})}
+function search(position,depth,alpha,beta,ply=0){if(position.isCheckmate())return-100000+ply;if(position.isDraw())return 0;if(depth===0)return evaluate(position);let best=-Infinity;for(const m of orderedMoves(position)){const next=new window.Chess(position.fen());next.move({from:m.from,to:m.to,promotion:m.promotion});const score=-search(next,depth-1,-beta,-alpha,ply+1);best=Math.max(best,score);alpha=Math.max(alpha,score);if(alpha>=beta)break}return best}
+function chooseBotMove(){const moves=orderedMoves(game);if(!moves.length)return null;if(botDifficulty==="easy"){const pool=moves.slice(0,Math.min(10,moves.length));return pool[Math.floor(Math.random()*pool.length)]}const depth=botDifficulty==="medium"?2:3;let best=-Infinity,choices=[];for(const m of moves){const next=new window.Chess(game.fen());next.move({from:m.from,to:m.to,promotion:m.promotion});const score=-search(next,depth-1,-Infinity,Infinity,1);if(score>best){best=score;choices=[m]}else if(score===best)choices.push(m)}return choices[Math.floor(Math.random()*choices.length)]}
+function botTurn(){if(!game||game.isGameOver()||game.turn()!==botColor||thinking)return;thinking=true;$("status").textContent="Bot is thinking…";renderGame();setTimeout(()=>{if(!game||game.isGameOver()||game.turn()!==botColor){thinking=false;return}const move=chooseBotMove();if(move){game.move({from:move.from,to:move.to,promotion:move.promotion});$("coachText").textContent="The bot played "+move.san+". Look at how the move changes the position."}thinking=false;renderGame();if(game.isGameOver())recordEnd()},120)}
+function recordEnd(){if(gameOverRecorded||!game||!game.isGameOver())return;gameOverRecorded=true;const winner=game.isCheckmate()?(game.turn()==="w"?"b":"w"):null;if(!winner)data.draws++;else if(winner===humanColor)data.wins++;else data.losses++;data.games++;saveData();$("coachText").textContent=winner===humanColor?"Congratulations! You won by checkmate!":winner?"The bot won this game. Review the moves and try again!":"The game ended in a draw. Good game!"}
+function undoMove(){if(!game||thinking||!game.history().length)return;game.undo();if(game.history().length&&game.turn()===botColor)game.undo();selected=null;gameOverRecorded=false;renderGame();$("coachText").textContent="Move undone. Try a different idea."}
+window.addEventListener("chess-ready",()=>{buildLevels();updateStats()});
+buildLevels();updateStats();
 </script>
-
 </body>
 </html>
- 
