@@ -379,13 +379,37 @@ label { color: var(--muted); font-size: 13px; }
   <h1>Chess Puzzles</h1>
   <p class="subtitle">Five levels. 300 puzzles each. Work your way up.</p>
   <div id="levels" class="cards"></div>
+  <div id="puzzlePlay" class="panel hidden" style="margin-top:20px">
+  <h2 id="puzzleTitle">Chess Puzzle</h2>
+  <p id="puzzleDescription" class="subtitle">Find the best move.</p>
+
+  <div class="bot-layout">
+    <div>
+      <div id="puzzleStatus" class="game-info">Loading puzzle...</div>
+      <div class="board-wrap">
+        <div id="puzzleBoard" class="board"></div>
+      </div>
+      <div class="board-controls">
+        <button onclick="nextPuzzle()">Next puzzle</button>
+        <button onclick="showPuzzleLevels()">Back to levels</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Chess Coach</h3>
+      <div id="puzzleCoach" class="coach">
+        Find the strongest move in the position.
+      </div>
+      <p id="puzzleRating" class="subtitle"></p>
+    </div>
+  </div>
+</div>
   <div class="panel" style="margin-top:20px">
     <h3>Puzzle library</h3>
-    <p class="subtitle">
-      The progression system is ready. Verified puzzle positions,
-      solutions, and individual coach explanations will be added
-      in the next puzzle database update.
-    </p>
+ <p class="subtitle">
+  Real chess puzzles sorted by rating. Choose any level whenever
+  you want. Your progress is saved on this device.
+</p>
+<strong id="puzzleLibraryCount">Puzzle library loading...</strong>
     <strong>1,500 total puzzle slots</strong>
   </div>
 </section>
@@ -554,10 +578,390 @@ function buildLevels() {
 }
 
 
-function openPuzzleLevel(level) {
-  alert('Level selected: ' + levels[level] +
-    '. The verified puzzle database will be connected in the next update.');
+let puzzleBank = [];
+let currentPuzzle = null;
+let puzzleGame = null;
+let puzzleSolution = [];
+let puzzleStep = 0;
+let puzzleSelected = null;
+let puzzleLevel = 0;
+let puzzleLoading = false;
+
+const puzzleRanges = [
+  [0, 999],
+  [1000, 1399],
+  [1400, 1799],
+  [1800, 2199],
+  [2200, 4000]
+];
+
+async function loadPuzzleBank() {
+  if (puzzleBank.length) return true;
+
+  document.getElementById('puzzleLibraryCount').textContent =
+    'Loading real chess puzzles...';
+
+  try {
+    const url =
+      'https://raw.githubusercontent.com/aKevinM/Lichess-Puzzles-Analysis/main/lichess_db_puzzle_sample.csv';
+
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Puzzle file unavailable');
+
+    const csv = await response.text();
+    const rows = csv.trim().split(/\r?\n/);
+
+    puzzleBank = rows.slice(1).map(row => {
+      const columns = parsePuzzleCSVLine(row);
+      return {
+        id: columns[0],
+        fen: columns[1],
+        moves: columns[2] ? columns[2].split(' ') : [],
+        rating: Number(columns[3]),
+        themes: columns[7] || ''
+      };
+    }).filter(p =>
+      p.fen && p.moves.length >= 2 &&
+      Number.isFinite(p.rating)
+    );
+
+    document.getElementById('puzzleLibraryCount').textContent =
+      puzzleBank.length + ' real puzzles loaded.';
+
+    buildLevels();
+    return true;
+  } catch (error) {
+    console.error(error);
+    document.getElementById('puzzleLibraryCount').textContent =
+      'Could not load puzzles. Check your internet connection and try again.';
+    return false;
+  }
 }
+
+function parsePuzzleCSVLine(line) {
+  const fields = [];
+  let value = '';
+  let quoted = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+
+    if (char === '"' && line[i + 1] === '"' && quoted) {
+      value += '"';
+      i++;
+    } else if (char === '"') {
+      quoted = !quoted;
+    } else if (char === ',' && !quoted) {
+      fields.push(value);
+      value = '';
+    } else {
+      value += char;
+    }
+  }
+
+  fields.push(value);
+  return fields;
+}
+
+function buildLevels() {
+  const container = document.getElementById('levels');
+
+  container.innerHTML = levels.map((name, i) => {
+    const range = puzzleRanges[i];
+    const available = puzzleBank.filter(p =>
+      p.rating >= range[0] && p.rating <= range[1]
+    ).length;
+
+    return `
+      <div class="card">
+        <h3>${name}</h3>
+        <div class="number">${data.progress[i]} solved</div>
+        <p>${available} puzzles available in this sample.</p>
+        <div class="progress">
+          <div style="width:${Math.min(100, data.progress[i] / 3)}%"></div>
+        </div>
+        <button onclick="openPuzzleLevel(${i})"
+          ${available === 0 ? 'disabled' : ''}>
+          Play ${name}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+async function openPuzzleLevel(level) {
+  if (!window.Chess) {
+    alert('Chess engine is still loading. Try again.');
+    return;
+  }
+
+  puzzleLevel = level;
+  document.getElementById('puzzlePlay').classList.remove('hidden');
+
+  const loaded = await loadPuzzleBank();
+  if (!loaded) return;
+
+  const range = puzzleRanges[level];
+  const available = puzzleBank.filter(p =>
+    p.rating >= range[0] && p.rating <= range[1]
+  );
+
+  if (!available.length) {
+    document.getElementById('puzzleStatus').textContent =
+      'No puzzles found in this rating range in the current sample.';
+    return;
+  }
+
+  document.getElementById('puzzlePlay').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+
+  startRandomPuzzle(available);
+}
+
+function startRandomPuzzle(list) {
+  const choices = list.filter(p => p.id !== currentPuzzle?.id);
+  const pool = choices.length ? choices : list;
+
+  currentPuzzle = pool[Math.floor(Math.random() * pool.length)];
+  puzzleGame = new Chess(currentPuzzle.fen);
+  puzzleSolution = currentPuzzle.moves.slice();
+  puzzleStep = 0;
+  puzzleSelected = null;
+
+  // The first move is the opponent's move from the original game.
+  const first = uciToMove(puzzleSolution[0]);
+
+  try {
+    puzzleGame.move(first);
+    puzzleStep = 1;
+  } catch (error) {
+    console.error('Invalid puzzle starting move', error);
+    startRandomPuzzle(list.filter(p => p.id !== currentPuzzle.id));
+    return;
+  }
+
+  document.getElementById('puzzleTitle').textContent =
+    levels[puzzleLevel] + ' Puzzle';
+
+  document.getElementById('puzzleDescription').textContent =
+    'Find the best move for the side at the bottom of the board.';
+
+  document.getElementById('puzzleRating').textContent =
+    'Puzzle rating: ' + currentPuzzle.rating;
+
+  document.getElementById('puzzleCoach').textContent =
+    'Look for checks, captures, forks, pins, and threats.';
+
+  document.getElementById('puzzleStatus').textContent =
+    'Your turn. Find the best move!';
+
+  renderPuzzleBoard();
+}
+
+function uciToMove(uci) {
+  return {
+    from: uci.slice(0, 2),
+    to: uci.slice(2, 4),
+    promotion: uci.length > 4 ? uci[4] : undefined
+  };
+}
+
+function renderPuzzleBoard() {
+  if (!puzzleGame) return;
+
+  const board = document.getElementById('puzzleBoard');
+  board.innerHTML = '';
+
+  const position = puzzleGame.board();
+  const playerColor = puzzleGame.turn();
+
+  // The side to move is always displayed at the bottom.
+  const ranks = playerColor === 'w'
+    ? [0,1,2,3,4,5,6,7]
+    : [7,6,5,4,3,2,1,0];
+
+  const files = playerColor === 'w'
+    ? [0,1,2,3,4,5,6,7]
+    : [7,6,5,4,3,2,1,0];
+
+  const legalMoves = puzzleSelected
+    ? puzzleGame.moves({square:puzzleSelected, verbose:true})
+    : [];
+
+  const targets = legalMoves.map(m => m.to);
+
+  ranks.forEach(r => {
+    files.forEach(f => {
+      const squareName = 'abcdefgh'[f] + (8-r);
+      const piece = position[r][f];
+      const button = document.createElement('button');
+
+      button.className = 'square ' +
+        ((r+f)%2===0 ? 'light' : 'dark');
+
+      if (puzzleSelected === squareName) {
+        button.classList.add('selected');
+      }
+
+      if (targets.includes(squareName)) {
+        button.classList.add('target');
+        if (piece) button.classList.add('occupied');
+      }
+
+      if (piece) {
+        const span = document.createElement('span');
+        span.className = 'piece ' +
+          (piece.color === 'w' ? 'white' : 'black') +
+          (piece.type === 'p' ? ' pawn' : '');
+
+        span.textContent = getPieceSymbol(piece);
+        button.appendChild(span);
+      }
+
+      button.addEventListener('click', () =>
+        puzzleSquareClick(squareName)
+      );
+
+      board.appendChild(button);
+    });
+  });
+}
+
+function puzzleSquareClick(square) {
+  if (!puzzleGame || puzzleGame.isGameOver()) return;
+
+  const piece = puzzleGame.get(square);
+  const turn = puzzleGame.turn();
+
+  if (puzzleSelected) {
+    const legal = puzzleGame.moves({
+      square: puzzleSelected,
+      verbose: true
+    });
+
+    const move = legal.find(m => m.to === square);
+
+    if (move) {
+      let promotion;
+
+      if (move.promotion) {
+        promotion = prompt(
+          'Promote to q, r, b, or n:',
+          'q'
+        );
+
+        promotion = ['q','r','b','n'].includes(
+          (promotion || 'q').toLowerCase()
+        ) ? promotion.toLowerCase() : 'q';
+      }
+
+      submitPuzzleMove({
+        from: puzzleSelected,
+        to: square,
+        promotion
+      });
+
+      puzzleSelected = null;
+      return;
+    }
+  }
+
+  if (piece && piece.color === turn) {
+    puzzleSelected = square;
+  } else {
+    puzzleSelected = null;
+  }
+
+  renderPuzzleBoard();
+}
+
+function submitPuzzleMove(move) {
+  const expected = puzzleSolution[puzzleStep];
+
+  if (!expected) return;
+
+  const attempted =
+    move.from + move.to + (move.promotion || '');
+
+  if (attempted !== expected) {
+    document.getElementById('puzzleCoach').textContent =
+      'Not quite. Look for a stronger move. Try again!';
+
+    document.getElementById('puzzleStatus').textContent =
+      'Incorrect move — try again.';
+
+    return;
+  }
+
+  puzzleGame.move(move);
+  puzzleStep++;
+
+  if (puzzleStep >= puzzleSolution.length) {
+    finishPuzzle();
+    return;
+  }
+
+  // Play the opponent's reply automatically.
+  const reply = uciToMove(puzzleSolution[puzzleStep]);
+
+  try {
+    puzzleGame.move(reply);
+    puzzleStep++;
+  } catch (error) {
+    console.error('Puzzle reply was invalid', error);
+    document.getElementById('puzzleStatus').textContent =
+      'Puzzle data error. Please load another puzzle.';
+    return;
+  }
+
+  if (puzzleStep >= puzzleSolution.length) {
+    finishPuzzle();
+    return;
+  }
+
+  document.getElementById('puzzleCoach').textContent =
+    'Good move! Now find the next move in the combination.';
+
+  document.getElementById('puzzleStatus').textContent =
+    'Correct! Keep going.';
+
+  renderPuzzleBoard();
+}
+
+function finishPuzzle() {
+  document.getElementById('puzzleStatus').textContent =
+    'Puzzle solved! Excellent work.';
+
+  document.getElementById('puzzleCoach').textContent =
+    'You found the complete solution. Look back at the combination and notice how the moves work together.';
+
+  data.solved++;
+  data.progress[puzzleLevel]++;
+
+  saveData();
+  buildLevels();
+  renderPuzzleBoard();
+}
+
+function nextPuzzle() {
+  const range = puzzleRanges[puzzleLevel];
+  const available = puzzleBank.filter(p =>
+    p.rating >= range[0] && p.rating <= range[1]
+  );
+
+  if (available.length) startRandomPuzzle(available);
+}
+
+function showPuzzleLevels() {
+  document.getElementById('puzzlePlay').classList.add('hidden');
+  document.getElementById('levels').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+}
+
 
 function startGame(difficulty) {
   if (!window.Chess) {
@@ -621,13 +1025,13 @@ function render() {
   const moves = selected ? game.moves({square:selected,verbose:true}) : [];
   const targets = moves.map(m => m.to);
 
-  const ranks = humanColor === 'w'
-    ? [7,6,5,4,3,2,1,0]
-    : [0,1,2,3,4,5,6,7];
+const ranks = humanColor === 'w'
+  ? [0,1,2,3,4,5,6,7]
+  : [7,6,5,4,3,2,1,0];
 
-  const files = humanColor === 'w'
-    ? [0,1,2,3,4,5,6,7]
-    : [7,6,5,4,3,2,1,0];
+const files = humanColor === 'w'
+  ? [0,1,2,3,4,5,6,7]
+  : [7,6,5,4,3,2,1,0];
 
   ranks.forEach(r => {
     files.forEach(f => {
@@ -929,6 +1333,11 @@ window.addEventListener('chess-ready', () => {
 
 buildLevels();
 updateStats();
+
+window.addEventListener('chess-ready', () => {
+  buildLevels();
+  updateStats();
+});
 </script>
 
 </body>
