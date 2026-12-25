@@ -563,19 +563,34 @@ function updateStats() {
 }
 
 
+
 function buildLevels() {
-  document.getElementById('levels').innerHTML = levels.map((name,i) => `
-    <div class="card">
-      <h3>${name}</h3>
-      <div class="number">${data.progress[i]} / 300</div>
-      <p>Choose this difficulty whenever you want.</p>
-      <div class="progress">
-        <div style="width:${Math.min(100,data.progress[i]/3)}%"></div>
+  const container = document.getElementById('levels');
+
+  container.innerHTML = levels.map((name, i) => {
+    const range = puzzleRanges[i];
+    const available = puzzleBank.filter(p =>
+      p.rating >= range[0] && p.rating <= range[1]
+    ).length;
+
+    return `
+      <div class="card">
+        <h3>${name}</h3>
+        <div class="number">${data.progress[i]} solved</div>
+        <p>${puzzleBank.length
+          ? available + ' puzzles available.'
+          : 'Tap below to load the puzzle library.'}</p>
+        <div class="progress">
+          <div style="width:${Math.min(100, data.progress[i] / 3)}%"></div>
+        </div>
+        <button onclick="openPuzzleLevel(${i})">
+          Play ${name}
+        </button>
       </div>
-      <button onclick="openPuzzleLevel(${i})">Enter level</button>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
+
 
 
 let puzzleBank = [];
