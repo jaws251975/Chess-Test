@@ -293,6 +293,167 @@ select {
   border: 1px solid var(--border);
 }
 
+/* High-contrast chess pieces */
+.piece {
+  display: inline-block;
+  font-family: "DejaVu Sans", "Segoe UI Symbol", serif;
+  font-weight: 900;
+  line-height: 1;
+  transform: scale(1.08);
+}
+
+.piece.white {
+  color: #ffffff;
+  -webkit-text-stroke: 1.4px #17202d;
+  text-shadow:
+    1px 2px 2px #17202d,
+    -1px -1px 1px #17202d,
+    0 0 3px #17202d;
+}
+
+.piece.black {
+  color: #202a39;
+  -webkit-text-stroke: 1.3px #f4f7fc;
+  text-shadow:
+    1px 1px 2px #f4f7fc,
+    -1px -1px 1px #f4f7fc;
+}
+
+.piece.pawn {
+  font-size: .78em;
+}
+
+/* Chess.com-inspired puzzle board */
+#puzzleBoard {
+  border: 4px solid #34445c;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+#puzzleBoard .square.light {
+  background: #eeeed2;
+}
+
+#puzzleBoard .square.dark {
+  background: #779556;
+}
+
+#puzzleBoard .square.selected {
+  background: #f6f669;
+}
+
+#puzzleBoard .square.target::after {
+  background: #263d24;
+}
+
+#puzzleBoard .square.target.occupied::after {
+  border-color: #263d24;
+}
+
+.puzzle-screen {
+  padding: 16px;
+  margin-top: 20px;
+}
+
+.puzzle-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.puzzle-top h2 {
+  margin: 0 0 5px;
+}
+
+.puzzle-top p {
+  color: var(--muted);
+  margin: 0;
+}
+
+.puzzle-rating {
+  background: #263d5d;
+  color: #a8d0fa;
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.coach-message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.coach-avatar {
+  width: 58px;
+  height: 58px;
+  min-width: 58px;
+  display: grid;
+  place-items: center;
+  background: #203a5b;
+  border-radius: 50%;
+  font-size: 35px;
+}
+
+.coach-bubble {
+  flex: 1;
+  background: #f5f6f8;
+  color: #202a39;
+  border-radius: 14px;
+  padding: 14px 17px;
+  position: relative;
+}
+
+.coach-bubble p {
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+
+.puzzle-board-area {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.puzzle-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.puzzle-actions button {
+  flex: 1;
+  min-width: 90px;
+}
+
+@media(max-width: 500px) {
+  .puzzle-screen {
+    padding: 10px;
+  }
+
+  .coach-avatar {
+    width: 45px;
+    height: 45px;
+    min-width: 45px;
+    font-size: 28px;
+  }
+
+  .coach-bubble {
+    padding: 11px;
+  }
+
+  .puzzle-actions button {
+    padding: 10px 7px;
+    font-size: 12px;
+  }
+}
+
+
 label { color: var(--muted); font-size: 13px; }
 
 #status {
@@ -380,6 +541,43 @@ label { color: var(--muted); font-size: 13px; }
   <p class="subtitle">Five levels. 300 puzzles each. Work your way up.</p>
   <div id="levels" class="cards"></div>
   <div id="puzzlePlay" class="panel hidden" style="margin-top:20px">
+    
+<div id="puzzlePlay" class="panel hidden puzzle-screen">
+
+  <div class="puzzle-top">
+    <div>
+      <h2 id="puzzleTitle">Beginner Puzzle</h2>
+      <p id="puzzleDescription">Find the best move.</p>
+    </div>
+    <div class="puzzle-rating" id="puzzleRating">
+      Chess Puzzle
+    </div>
+  </div>
+
+  <div class="coach-message">
+    <div class="coach-avatar">♞</div>
+    <div class="coach-bubble">
+      <strong id="puzzleStatus">Your turn!</strong>
+      <p id="puzzleCoach">
+        Find the strongest move in this position.
+      </p>
+    </div>
+  </div>
+
+  <div class="puzzle-board-area">
+    <div class="board-wrap">
+      <div id="puzzleBoard" class="board"></div>
+    </div>
+  </div>
+
+  <div class="puzzle-actions">
+    <button onclick="showPuzzleLevels()">← Back</button>
+    <button onclick="resetPuzzle()">↻ Reset</button>
+    <button onclick="nextPuzzle()">Next Puzzle →</button>
+  </div>
+
+</div>
+
   <h2 id="puzzleTitle">Chess Puzzle</h2>
   <p id="puzzleDescription" class="subtitle">Find the best move.</p>
 
@@ -514,6 +712,8 @@ let botColor = 'b';
 let thinking = false;
 let gameNumber = 0;
 let lastMove = null;
+let puzzleStartFen = null;
+let puzzleStartStep = 1;
 
 const levels = ['Beginner','Easy','Intermediate','Advanced','Expert'];
 
@@ -727,6 +927,8 @@ function startRandomPuzzle(list) {
   try {
     puzzleGame.move(first);
     puzzleStep = 1;
+    puzzleStartFen = puzzleGame.fen();
+puzzleStartStep = puzzleStep;
   } catch (error) {
     console.error('Invalid puzzle starting move', error);
     startRandomPuzzle(list.filter(p => p.id !== currentPuzzle.id));
@@ -750,7 +952,21 @@ function startRandomPuzzle(list) {
 
   renderPuzzleBoard();
 }
+function resetPuzzle() {
+  if (!puzzleStartFen) return;
 
+  puzzleGame = new Chess(puzzleStartFen);
+  puzzleStep = puzzleStartStep;
+  puzzleSelected = null;
+
+  document.getElementById('puzzleStatus').textContent =
+    'Your turn!';
+
+  document.getElementById('puzzleCoach').textContent =
+    'Try the puzzle again. Look for the strongest move.';
+
+  renderPuzzleBoard();
+}
 function uciToMove(uci) {
   return {
     from: uci.slice(0, 2),
