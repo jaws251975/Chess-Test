@@ -678,31 +678,7 @@ function parsePuzzleCSVLine(line) {
   return fields;
 }
 
-function buildLevels() {
-  const container = document.getElementById('levels');
 
-  container.innerHTML = levels.map((name, i) => {
-    const range = puzzleRanges[i];
-    const available = puzzleBank.filter(p =>
-      p.rating >= range[0] && p.rating <= range[1]
-    ).length;
-
-    return `
-      <div class="card">
-        <h3>${name}</h3>
-        <div class="number">${data.progress[i]} solved</div>
-        <p>${available} puzzles available in this sample.</p>
-        <div class="progress">
-          <div style="width:${Math.min(100, data.progress[i] / 3)}%"></div>
-        </div>
-        <button onclick="openPuzzleLevel(${i})"
-          ${available === 0 ? 'disabled' : ''}>
-          Play ${name}
-        </button>
-      </div>
-    `;
-  }).join('');
-}
 
 async function openPuzzleLevel(level) {
   if (!window.Chess) {
