@@ -810,48 +810,96 @@ const puzzleRanges = [
   [2200, 4000]
 ];
 
+
 async function loadPuzzleBank() {
   if (puzzleBank.length) return true;
 
-  document.getElementById('puzzleLibraryCount').textContent =
-    'Loading real chess puzzles...';
+  const status = document.getElementById('puzzleStatus');
+  const count = document.getElementById('puzzleLibraryCount');
 
-  try {
-    const url =
-      'https://raw.githubusercontent.com/aKevinM/Lichess-Puzzles-Analysis/main/lichess_db_puzzle_sample.csv';
+  status.textContent = 'Downloading puzzle library...';
+  count.textContent = 'Loading puzzles...';
 
-    const response = await fetch(url);
-    if (!response.ok) throw new Error('Puzzle file unavailable');
+  const urls = [
+    'https://cdn.jsdelivr.net/gh/aKevinM/Lichess-Puzzles-Analysis@main/lichess_db_puzzle_sample.csv',
+    'https://raw.githubusercontent.com/aKevinM/Lichess-Puzzles-Analysis/main/lichess_db_puzzle_sample.csv'
+  ];
 
-    const csv = await response.text();
-    const rows = csv.trim().split(/\r?\n/);
+  let lastError;
 
-    puzzleBank = rows.slice(1).map(row => {
-      const columns = parsePuzzleCSVLine(row);
-      return {
-        id: columns[0],
-        fen: columns[1],
-        moves: columns[2] ? columns[2].split(' ') : [],
-        rating: Number(columns[3]),
-        themes: columns[7] || ''
-      };
-    }).filter(p =>
-      p.fen && p.moves.length >= 2 &&
-      Number.isFinite(p.rating)
-    );
+  for (const url of urls) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
 
-    document.getElementById('puzzleLibraryCount').textContent =
-      puzzleBank.length + ' real puzzles loaded.';
+      let response;
 
-    buildLevels();
-    return true;
-  } catch (error) {
-    console.error(error);
-    document.getElementById('puzzleLibraryCount').textContent =
-      'Could not load puzzles. Check your internet connection and try again.';
-    return false;
+      try {
+        response = await fetch(url, {
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      if (!response.ok) {
+        throw new Error('Download failed: ' + response.status);
+      }
+
+      const csv = await response.text();
+      const rows = csv.trim().split(/\r?\n/);
+
+      const loaded = rows.slice(1).map(row => {
+        const columns = parsePuzzleCSVLine(row);
+
+        return {
+          id: columns[0],
+          fen: columns[1],
+          moves: columns[2] ? columns[2].trim().split(/\s+/) : [],
+          rating: Number(columns[3]),
+          themes: columns[7] || ''
+        };
+      }).filter(p =>
+        p.fen &&
+        p.moves.length >= 2 &&
+        Number.isFinite(p.rating)
+      );
+
+      if (!loaded.length) {
+        throw new Error('No valid puzzles were found.');
+      }
+
+      puzzleBank = loaded;
+
+      count.textContent =
+        puzzleBank.length + ' puzzles loaded successfully.';
+
+      buildLevels();
+
+      status.textContent = 'Puzzle library ready!';
+
+      return true;
+
+    } catch (error) {
+      lastError = error;
+      console.error('Puzzle source failed:', url, error);
+    }
   }
+
+  count.textContent = 'Puzzle download failed.';
+
+  status.textContent =
+    'Could not download puzzles. Check your connection and tap Back, then try again.';
+
+  document.getElementById('puzzleCoach').textContent =
+    'The puzzle database could not be reached. Your progress has not been affected.';
+
+  console.error('All puzzle sources failed:', lastError);
+
+  return false;
 }
+
 
 function parsePuzzleCSVLine(line) {
   const fields = [];
