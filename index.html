@@ -277,26 +277,24 @@ select {
 }
 
 .piece {
-  font-family: "DejaVu Sans", "Arial Unicode MS", serif;
+  font-family: "Times New Roman", serif;
   font-size: clamp(38px, 10vw, 76px);
+  font-weight: normal;
   line-height: 1;
-  font-weight: 900;
   z-index: 2;
   user-select: none;
   pointer-events: none;
-  transform: scale(1.12);
+  font-variant-emoji: text;
 }
 
 .white-piece {
   color: #ffffff;
-  -webkit-text-stroke: 1.5px #26364a;
-  text-shadow: 0 2px 2px #26364a;
+  -webkit-text-stroke: 1.5px #111111;
 }
 
 .black-piece {
-  color: #101827;
-  -webkit-text-stroke: 1px #101827;
-  text-shadow: 0 1px 1px #ffffff55;
+  color: #000000;
+  -webkit-text-stroke: 1px #000000;
 }
 
 .moving-piece {
@@ -673,7 +671,14 @@ function squareName(row, col) {
 }
 
 function getPieceSymbol(piece) {
-  return pieceSymbols[piece.color + piece.type];
+  return String.fromCharCode({
+    k: piece.color === "w" ? 0x2654 : 0x265A,
+    q: piece.color === "w" ? 0x2655 : 0x265B,
+    r: piece.color === "w" ? 0x2656 : 0x265C,
+    b: piece.color === "w" ? 0x2657 : 0x265D,
+    n: piece.color === "w" ? 0x2658 : 0x265E,
+    p: piece.color === "w" ? 0x2659 : 0x265F
+  }[piece.type]);
 }
 
 function renderBoard(element, chess, orientation, selected, onSquareClick) {
