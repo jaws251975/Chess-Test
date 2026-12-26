@@ -329,42 +329,57 @@ function renderBoard(element,chess,orientation,selectedSquare,onClick,hideSquare
 */
 
 function animateMove(element,chess,move,orientation,renderCallback){
- const fromSquare=element.querySelector('[data-square="'+move.from+'"]');
- const toSquare=element.querySelector('[data-square="'+move.to+'"]');
- const pieceElement=fromSquare?.querySelector("img.piece");
 
- let overlay=null;
- if(pieceElement&&fromSquare&&toSquare){
-  const boardRect=element.getBoundingClientRect();
-  const fromRect=fromSquare.getBoundingClientRect();
-  const toRect=toSquare.getBoundingClientRect();
+ const fromSquare=element.querySelector(
+  '[data-square="'+move.from+'"]'
+ );
 
-  overlay=pieceElement.cloneNode(true);
-  overlay.className="moving-piece";
-  overlay.style.left=(fromRect.left-boardRect.left)+"px";
-  overlay.style.top=(fromRect.top-boardRect.top)+"px";
-  overlay.style.transition="none";
-  element.appendChild(overlay);
- }
+ const toSquare=element.querySelector(
+  '[data-square="'+move.to+'"]'
+ );
 
- if(overlay){
-  renderCallback(move.to);
-  requestAnimationFrame(()=>{
-   requestAnimationFrame(()=>{
-    const boardRect=element.getBoundingClientRect();
-    const toRect=element.querySelector('[data-square="'+move.to+'"]').getBoundingClientRect();
-    overlay.style.transition="left .22s ease,top .22s ease";
-    overlay.style.left=(toRect.left-boardRect.left)+"px";
-    overlay.style.top=(toRect.top-boardRect.top)+"px";
-   });
-  });
-  setTimeout(()=>{
-   overlay.remove();
-   renderCallback(null);
-  },250);
- }else{
+ const pieceElement=fromSquare?.querySelector(".piece");
+
+ if(!pieceElement||!fromSquare||!toSquare){
   renderCallback(null);
+  return;
  }
+
+ const boardRect=element.getBoundingClientRect();
+ const fromRect=fromSquare.getBoundingClientRect();
+ const toRect=toSquare.getBoundingClientRect();
+
+ // Create a moving copy of the piece.
+ const moving=pieceElement.cloneNode(true);
+ moving.className="moving-piece";
+
+ moving.style.left=(fromRect.left-boardRect.left)+"px";
+ moving.style.top=(fromRect.top-boardRect.top)+"px";
+ moving.style.width=fromRect.width+"px";
+ moving.style.height=fromRect.height+"px";
+ moving.style.transition="none";
+
+ // Hide the original piece while it moves.
+ pieceElement.style.visibility="hidden";
+
+ element.appendChild(moving);
+
+ // Allow the browser to register the starting position.
+ moving.getBoundingClientRect();
+
+ requestAnimationFrame(()=>{
+  requestAnimationFrame(()=>{
+   moving.style.transition="left 350ms cubic-bezier(.22,.61,.36,1), top 350ms cubic-bezier(.22,.61,.36,1)";
+   moving.style.left=(toRect.left-boardRect.left)+"px";
+   moving.style.top=(toRect.top-boardRect.top)+"px";
+  });
+ });
+
+ // Only redraw after the animation finishes.
+ setTimeout(()=>{
+  moving.remove();
+  renderCallback(null);
+ },380);
 }
 
 function playAnimated(element,chess,move,orientation,renderCallback){
