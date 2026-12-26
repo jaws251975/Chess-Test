@@ -225,8 +225,28 @@ select{padding:10px;border-radius:8px;background:var(--panel2);color:white;borde
    <div>
     <div class="game-info panel">
      <strong id="opponentName">Easy Bot</strong>
-     <div id="status" class="status">White to move</div>
-     <label for="colorChoice">Play as: </label>
+    <div id="status" class="status">White to move</div>
+
+<div class="clock-settings">
+ <label for="clockChoice">Game time:</label>
+ <select id="clockChoice">
+  <option value="600">10 minutes</option>
+  <option value="900">15 minutes</option>
+ </select>
+</div>
+
+<div class="chess-clocks">
+ <div class="chess-clock" id="whiteClockBox">
+  <small>White</small>
+  <strong id="whiteClock">10:00</strong>
+ </div>
+ <div class="chess-clock" id="blackClockBox">
+  <small>Black</small>
+  <strong id="blackClock">10:00</strong>
+ </div>
+</div>
+
+<label for="colorChoice">Play as: </label>
      <select id="colorChoice"><option value="w">White</option><option value="b">Black</option></select>
     </div>
     <div class="board-wrap"><div id="board" class="board"></div></div>
@@ -304,6 +324,126 @@ let botDifficulty="easy";
 let thinking=false;
 let gameOverRecorded=false;
 let animationBusy=false;
+
+/* GAME CLOCKS */
+
+let whiteTime=600000;
+let blackTime=600000;
+let clockActiveColor=null;
+let clockLastTick=0;
+let clockInterval=null;
+let clockExpired=false;
+
+function formatClock(milliseconds){
+ const total=Math.ceil(Math.max(0,milliseconds)/1000);
+ const minutes=Math.floor(total/60);
+ const seconds=total%60;
+ return minutes+":"+String(seconds).padStart(2,"0");
+}
+
+function renderClocks(){
+ $("whiteClock").textContent=formatClock(whiteTime);
+ $("blackClock").textContent=formatClock(blackTime);
+
+ $("whiteClockBox").classList.toggle("active",clockActiveColor==="w"&&!clockExpired);
+ $("blackClockBox").classList.toggle("active",clockActiveColor==="b"&&!clockExpired);
+
+ $("whiteClockBox").classList.toggle("low",whiteTime<=30000);
+ $("blackClockBox").classList.toggle("low",blackTime<=30000);
+}
+
+function stopClock(){
+ if(clockInterval){
+  clearInterval(clockInterval);
+  clockInterval=null;
+ }
+ clockActiveColor=null;
+ renderClocks();
+}
+
+function finishOnTime(loser){
+ if(clockExpired)return;
+
+ clockExpired=true;
+ stopClock();
+ thinking=false;
+ animationBusy=false;
+ gameOverRecorded=true;
+
+ const winner=loser==="w"?"b":"w";
+
+ if(winner===humanColor)data.wins++;
+ else data.losses++;
+
+ data.games++;
+ saveData();
+
+ $("status").textContent=
+  (winner==="w"?"White":"Black")+" wins on time!";
+
+ $("coachText").textContent=
+  winner===humanColor
+   ?"You won! Your opponent ran out of time."
+   :"You ran out of time. The bot wins!";
+
+}
+
+function updateClock(){
+ if(!game||clockExpired||!clockActiveColor)return;
+
+ const now=Date.now();
+ const elapsed=now-clockLastTick;
+ clockLastTick=now;
+
+ if(clockActiveColor==="w"){
+  whiteTime-=elapsed;
+
+  if(whiteTime<=0){
+   whiteTime=0;
+   renderClocks();
+   finishOnTime("w");
+   return;
+  }
+ }else{
+  blackTime-=elapsed;
+
+  if(blackTime<=0){
+   blackTime=0;
+   renderClocks();
+   finishOnTime("b");
+   return;
+  }
+ }
+
+ renderClocks();
+}
+
+function startClock(){
+ if(clockInterval)clearInterval(clockInterval);
+
+ const startingTime=Number($("clockChoice").value)*1000;
+
+ whiteTime=startingTime;
+ blackTime=startingTime;
+ clockActiveColor=game.turn();
+ clockLastTick=Date.now();
+ clockExpired=false;
+
+ renderClocks();
+
+ clockInterval=setInterval(updateClock,100);
+}
+
+function switchClock(){
+ updateClock();
+
+ if(clockExpired||!game)return;
+
+ clockActiveColor=game.turn();
+ clockLastTick=Date.now();
+
+ renderClocks();
+}
 
 /* NAVIGATION */
 
@@ -892,10 +1032,11 @@ function startGame(difficulty){
  humanColor=$("colorChoice").value;
  botColor=humanColor==="w"?"b":"w";
 
- game=new Chess();
- selected=null;
- thinking=false;
- gameOverRecorded=false;
+game=new Chess();
+selected=null;
+thinking=false;
+gameOverRecorded=false;
+startClock();
 
  $("gameArea").classList.remove("hidden");
  $("botCards").classList.add("hidden");
