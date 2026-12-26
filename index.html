@@ -278,23 +278,25 @@ select {
 
 .piece {
   font-family: "DejaVu Sans", "Arial Unicode MS", serif;
-  font-size: clamp(27px, 7vw, 61px);
+  font-size: clamp(38px, 10vw, 76px);
   line-height: 1;
+  font-weight: 900;
   z-index: 2;
   user-select: none;
   pointer-events: none;
-  text-shadow: 0 1px 2px #0004;
+  transform: scale(1.12);
 }
 
 .white-piece {
-  color: #fff;
-  -webkit-text-stroke: 1px #26364a;
-  text-shadow: 0 2px 2px #26364a, 0 0 2px #26364a;
+  color: #ffffff;
+  -webkit-text-stroke: 1.5px #26364a;
+  text-shadow: 0 2px 2px #26364a;
 }
 
 .black-piece {
-  color: #172337;
-  text-shadow: 0 1px 1px #fff8;
+  color: #101827;
+  -webkit-text-stroke: 1px #101827;
+  text-shadow: 0 1px 1px #ffffff55;
 }
 
 .moving-piece {
